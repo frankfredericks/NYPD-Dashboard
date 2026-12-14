@@ -225,6 +225,27 @@ def n911_pie():
     out={p:[{'t':t,'n':round(n)} for t,n in sorted(d.items(),key=lambda x:-x[1])[:8]] for p,d in byP.items()}
     write('n911_types.json', {G:TODAY.isoformat(),'byPrecinct':out})
 
+def byyear_cad(name, src, ymin=2018):
+    """911 CAD historic table is huge; an unbounded date_extract_y aggregation times out
+    server-side (that is why only the small YTD table's current year came through). Aggregate
+    year-by-year with an indexed create_date range filter instead — fast and reliable."""
+    byP=collections.defaultdict(lambda: collections.defaultdict(int)); city=collections.defaultdict(int); yrs=set()
+    now=TODAY.year
+    for y in range(ymin, now+1):
+        got=None
+        for k in (('cadY',) if y>=now else ('cadH','cadY')):
+            r=soql(k, **{'$select':'nypd_pct_cd as precinct, count(1) as n',
+                         '$where':f"create_date >= '{y}-01-01T00:00:00' AND create_date < '{y+1}-01-01T00:00:00' AND nypd_pct_cd IS NOT NULL",
+                         '$group':'nypd_pct_cd','$limit':'5000'})
+            print(f'  byyear_cad {name}: {k} {y} -> {len(r) if r else 0} rows', flush=True)
+            if r: got=r; break
+        if not got: continue
+        for row in got:
+            try: p=int(float(row['precinct'])); n=int(float(row['n']))
+            except: continue
+            yrs.add(y); byP[str(p)][str(y)]+=n; city[str(y)]+=n
+    write(name, {G:TODAY.isoformat(),'source':src,'years':sorted(yrs),'byPrecinct':{p:dict(d) for p,d in byP.items()},'city':dict(city)})
+
 def safe(fn,*a):
     try: fn(*a)
     except Exception as e: print(f'warn: {getattr(fn,"__name__",fn)} failed: {e}', file=sys.stderr)
@@ -232,7 +253,7 @@ def safe(fn,*a):
 if __name__=='__main__':
     safe(byyear,'shootings.json',['shoot','shootY'],'occur_date','precinct','NYPD Shootings',2006)
     safe(byyear,'arrests.json',['arrestH','arrestY'],'arrest_date','arrest_precinct','NYPD Arrests',2006)
-    safe(byyear,'n911.json',['cadH','cadY'],'create_date','nypd_pct_cd','NYPD 911 Calls for Service',2018)
+    safe(byyear_cad,'n911.json','NYPD 911 Calls for Service')
     safe(byyear,'citations.json',['bsumH','bsumY'],'violation_date','rpt_owning_cmd','NYPD Moving Violation B Summons',2018)
     safe(bymonth,'shootings_monthly.json',['shoot','shootY'],'occur_date','precinct','NYPD Shootings')
     safe(bymonth,'arrests_monthly.json',['arrestH','arrestY'],'arrest_date','arrest_precinct','NYPD Arrests')

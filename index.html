@@ -451,11 +451,35 @@ function chartImage(datasets,labels,w,h){const cv=document.createElement('canvas
   scales:{x:{ticks:{color:'#3A4A66',font:{weight:'bold'}},grid:{display:false}},y:{beginAtZero:true,ticks:{color:'#3A4A66',font:{weight:'bold'}},grid:{color:'#EBEEF4'}}}}});
  const img=cv.toDataURL('image/png',1.0);ch.destroy();cv.remove();return img;}
 const PRINTCOL={band:'#DCE3F1',med:'#A9B4CC',city:'#7C8DB5',focus:'#0B2E6B',gold:'#C9A227'};
+function pieImage(labels,vals,w,h){const PAL=['#0B2E6B','#C9A227','#2E7D5B','#7C8DB5','#B23A2E','#2E4A7F','#A9B4CC','#5B8C5A','#D98C5F','#6B5B95','#8A6D12','#3A7CA5'];
+ const cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.style.position='fixed';cv.style.left='-99999px';cv.style.top='0';document.body.appendChild(cv);
+ const ch=new Chart(cv,{type:'doughnut',data:{labels,datasets:[{data:vals,backgroundColor:PAL.slice(0,labels.length),borderColor:'#FFFFFF',borderWidth:2}]},options:{responsive:false,animation:false,devicePixelRatio:2,cutout:'55%',plugins:{legend:{position:'right',labels:{color:'#12233F',font:{weight:'bold',size:13},boxWidth:14,padding:7}}}}});
+ const img=cv.toDataURL('image/png',1.0);ch.destroy();cv.remove();return img;}
+function pcImage(pr,cr,labels,w,h){return chartImage([
+ {label:'Citywide',data:cr,borderColor:PRINTCOL.city,borderDash:[7,4],borderWidth:2.4,pointRadius:0,fill:false},
+ {label:'Precinct '+P,data:pr,borderColor:PRINTCOL.focus,borderWidth:3.4,pointRadius:0,fill:false}],labels,w||820,h||430);}
+async function loadPPTXExtra(){
+ // clear any poisoned null cache entries so feeds re-fetch fresh at build time
+ ['shootings.json','arrests.json','traffic.json','complaints311.json','citations.json','n911.json','traffic_factors.json','n911_types.json'].forEach(k=>{if(FILEC[k]===null)delete FILEC[k];});
+ await ensureExtra(); // sets cache.shoot, cache.arrest, EXP.traffic, EXP.c311
+ // crashes: precinct + citywide series from traffic.json (ZIP area-weighted)
+ EXP.crash=null;
+ try{const tj=await fetchJSON('traffic.json');if(tj&&tj.byPrecinct){const m={};for(const p in tj.byPrecinct){const mm={};tj.byPrecinct[p].forEach(r=>mm[+r.yr]=r);m[p]=mm;}
+  const ys=new Set();for(const p in tj.byPrecinct)tj.byPrecinct[p].forEach(r=>ys.add(+r.yr));const yrs=[...ys].sort((a,b)=>a-b);
+  const pr=yrs.map(y=>{const r=(m[String(P)]||{})[y];return r?(+r.crashes)/popForYear(P,y)*1e5:0;});
+  const cr=yrs.map(y=>{let c=0;for(const p in m){const r=m[p][y];if(r)c+=+r.crashes;}return c/cityPop(y)*1e5;});
+  const last=(m[String(P)]||{})[yrs[yrs.length-1]]||{crashes:0,inj:0,kill:0};
+  EXP.crash={yrs,pr,cr,last};}}catch(e){}
+ try{EXP.cite=await loadCiteYear();}catch(e){EXP.cite=null;}
+ try{EXP.n911=await load911Year();}catch(e){EXP.n911=null;}
+ EXP.crashPie=await fetchJSON('traffic_factors.json');
+ EXP.n911Pie=await fetchJSON('n911_types.json');
+}
 
 // ---- PPTX ----
 document.getElementById('pptxbtn').addEventListener('click',async()=>{
  if(typeof PptxGenJS==='undefined'){alert('The PPTX library is still loading — try again in a few seconds.');return;}
- try{setStatus('Building PPTX… (fetching shootings, arrests, traffic, 311)');await ensureExtra();await new Promise(r=>setTimeout(r,20));
+ try{setStatus('Building PPTX… (loading shootings, arrests, traffic, citations, 311, 911)');await loadPPTXExtra();await new Promise(r=>setTimeout(r,20));
  const f=facts(),i=N-1,s0=si();
  const NAVY='0B1F4D',GOLD='C9A227',WHITE='FFFFFF',INK='12233F',ICE='C9D4EA',FOCUS='0B2E6B',MUTE='566178',GOOD='2E7D5B',BAD='B23A2E',CARD='EEF2F8',LINE='D4DBE8';
  const pptx=new PptxGenJS();pptx.defineLayout({name:'W',width:13.333,height:7.5});pptx.layout='W';
@@ -466,7 +490,8 @@ document.getElementById('pptxbtn').addEventListener('click',async()=>{
  s.addText('Public Safety',{x:0.6,y:2.5,w:12,h:1.1,color:WHITE,bold:true,fontSize:46,fontFace:'Arial'});
  if(NB[P])s.addText(NB[P],{x:0.6,y:3.45,w:12,h:0.4,color:GOLD,bold:true,fontSize:18,fontFace:'Arial'});
  s.addText('Population-adjusted crime, '+START+'–2025 · benchmarked against 76 residential precincts',{x:0.6,y:3.95,w:12,h:0.5,color:ICE,bold:true,fontSize:16,fontFace:'Arial'});
- s.addText('NYPD CompStat · 2020 Census + ACS population model · generated '+new Date().toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}),{x:0.6,y:6.7,w:12,h:0.4,color:ICE,fontSize:10,fontFace:'Arial'});
+ s.addText('Generated '+new Date().toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}),{x:0.6,y:4.55,w:12,h:0.35,color:GOLD,bold:true,fontSize:14,fontFace:'Arial'});
+ s.addText('NYPD CompStat · 2020 Census + ACS population model',{x:0.6,y:6.7,w:12,h:0.4,color:ICE,fontSize:10,fontFace:'Arial'});
  // bottom line
  s=pptx.addSlide();s.background={color:NAVY};
  s.addText('THE BOTTOM LINE',{x:0.6,y:0.55,w:12,h:0.4,color:GOLD,bold:true,fontSize:14,fontFace:'Arial'});
@@ -481,6 +506,18 @@ document.getElementById('pptxbtn').addEventListener('click',async()=>{
   `Post-2019: ${sgn(A.vs2019)} vs 2019; ${sgn(A.yoy)} year-over-year.`,
   `Auto theft ${sgn(G.vs_city)} vs city (rank #${G.rank}/76).`];
  s.addText(bl.map(t=>({text:t,options:{bullet:true,color:'E4EAF4',fontSize:13,fontFace:'Arial',paraSpaceAfter:8}})),{x:0.6,y:4.1,w:12.1,h:2.6});
+ // definitions — how to read the crime categories
+ {const sl=pptx.addSlide();sl.background={color:WHITE};
+  sl.addText('How to read these categories',{x:0.6,y:0.4,w:12,h:0.6,color:NAVY,bold:true,fontSize:28,fontFace:'Arial'});
+  sl.addText('NYPD sorts every reported offense into four legal classes; the "seven major felonies" are the department’s headline crime index.',{x:0.6,y:1.02,w:12.1,h:0.4,color:FOCUS,bold:true,fontSize:13,fontFace:'Arial'});
+  const defRun=items=>{const r=[];items.forEach(([term,key])=>{r.push({text:term+' — ',options:{bold:true,color:NAVY,fontSize:12}});r.push({text:(DEF[key]||'')+'\n\n',options:{bold:false,color:INK,fontSize:10.5}});});return r;};
+  const colA=[['All Reported Crime','All Reported Crime'],['Seven Major Felony','Seven Major Felony'],['Non-Seven Major Felony','Non-Seven Major Felony'],['Misdemeanor','Misdemeanor'],['Violation','Violation'],['Violent (index)','Violent (index crimes)'],['Property (index)','Property (index crimes)']];
+  const colB=[['Murder / Manslaughter','Murder & Non Negl. Manslaughter'],['Rape','Rape'],['Robbery','Robbery'],['Felony Assault','Felony Assault'],['Burglary','Burglary'],['Grand Larceny','Grand Larceny'],['Auto Theft (GLA)','Grand Larceny Of Motor Vehicle']];
+  sl.addText('Legal classes & groupings',{x:0.6,y:1.55,w:6,h:0.3,color:GOLD,bold:true,fontSize:12,fontFace:'Arial'});
+  sl.addText('The seven major felonies',{x:6.9,y:1.55,w:6,h:0.3,color:GOLD,bold:true,fontSize:12,fontFace:'Arial'});
+  sl.addText(defRun(colA),{x:0.6,y:1.92,w:6.0,h:5.1,fontFace:'Arial',valign:'top'});
+  sl.addText(defRun(colB),{x:6.9,y:1.92,w:6.0,h:5.1,fontFace:'Arial',valign:'top'});
+  sl.addText('Rates are per 100,000 residents and benchmarked against the 76 residential precincts (Central Park excluded).',{x:0.6,y:6.95,w:12,h:0.3,color:MUTE,fontSize:9,fontFace:'Arial'});}
  // chart slides
 function trendRead(ff,name){const vsc=ff.vs_city,s0=ff.since2000,v19=ff.vs2019,yoy=ff.yoy;
   const near=Math.abs(vsc)<3?'about even with':((vsc<0?Math.abs(vsc).toFixed(0)+'% below':Math.abs(vsc).toFixed(0)+'% above'));
@@ -548,24 +585,64 @@ function trendRead(ff,name){const vsc=ff.vs_city,s0=ff.since2000,v19=ff.vs2019,y
   s.addText([{text:fmt(tot)+' complaints\n',options:{fontSize:16,bold:true,color:NAVY}},{text:'since 2000\n\n'+fmt(sub)+' substantiated ('+(tot?(sub/tot*100).toFixed(1):0)+'% overall)',options:{fontSize:13,bold:true,color:INK}}],{x:8.5,y:1.9,w:4.3,h:2.5,fontFace:'Arial'});
   s.addText('Source: NYC CCRB public database, by incident precinct, 2000–2025.',{x:0.6,y:6.8,w:12,h:0.3,color:MUTE,fontSize:9,fontFace:'Arial'});}
 
+ // ---- precinct-vs-citywide series from a {years,byP,city} index ----
+ const idxSeries=(d,mult)=>{const yrs=d.years;return {yrs,pr:yrs.map(y=>((d.byP[P]||{})[y]||0)/popForYear(P,y)*mult),cr:yrs.map(y=>(d.city[y]||0)/cityPop(y)*mult)};};
  // shootings & arrests (live)
- if(cache.shoot||cache.arrest){const sl=pptx.addSlide();sl.background={color:WHITE};
-  sl.addText('Public Safety — Shootings & Arrests',{x:0.6,y:0.4,w:12,h:0.6,color:NAVY,bold:true,fontSize:28,fontFace:'Arial'});
-  if(cache.shoot){const d=cache.shoot,yrs=d.years;const pr=yrs.map(y=>((d.byP[P]||{})[y]||0)/popForYear(P,y)*1e5),cr=yrs.map(y=>d.city[y]/cityPop(y)*1e5);
-   const img=chartImage([{label:'Citywide',data:cr,borderColor:PRINTCOL.city,borderDash:[7,4],borderWidth:2.4,pointRadius:0,fill:false},{label:'Precinct '+P,data:pr,borderColor:PRINTCOL.focus,borderWidth:3.4,pointRadius:0,fill:false}],yrs,820,430);
-   sl.addText('Shootings / 100k',{x:0.6,y:1.15,w:6,h:0.3,color:FOCUS,bold:true,fontSize:13,fontFace:'Arial'});sl.addImage({data:img,x:0.5,y:1.5,w:6.1,h:3.2});}
-  if(cache.arrest){const d=cache.arrest,yrs=d.years;const pr=yrs.map(y=>((d.byP[P]||{})[y]||0)/popForYear(P,y)*1e5),cr=yrs.map(y=>d.city[y]/cityPop(y)*1e5);
-   const img=chartImage([{label:'Citywide',data:cr,borderColor:PRINTCOL.city,borderDash:[7,4],borderWidth:2.4,pointRadius:0,fill:false},{label:'Precinct '+P,data:pr,borderColor:PRINTCOL.focus,borderWidth:3.4,pointRadius:0,fill:false}],yrs,820,430);
-   sl.addText('Arrests / 100k (police activity)',{x:6.9,y:1.15,w:6,h:0.3,color:FOCUS,bold:true,fontSize:13,fontFace:'Arial'});sl.addImage({data:img,x:6.8,y:1.5,w:6.1,h:3.2});}
+ {const sl=pptx.addSlide();sl.background={color:WHITE};
+  sl.addText('Shootings & Arrests',{x:0.6,y:0.4,w:12,h:0.6,color:NAVY,bold:true,fontSize:28,fontFace:'Arial'});
+  sl.addText('Per 100,000 residents · precinct vs citywide',{x:0.6,y:1.02,w:12,h:0.3,color:FOCUS,bold:true,fontSize:13,fontFace:'Arial'});
+  if(cache.shoot&&cache.shoot.years.length){const s=idxSeries(cache.shoot,1e5);
+   sl.addText('Shootings / 100k',{x:0.6,y:1.5,w:6,h:0.3,color:FOCUS,bold:true,fontSize:13,fontFace:'Arial'});
+   sl.addImage({data:pcImage(s.pr,s.cr,s.yrs),x:0.5,y:1.85,w:6.1,h:3.2});}
+  else sl.addText('Shooting data unavailable in this build.',{x:0.6,y:2.4,w:6,h:0.4,color:MUTE,italic:true,fontSize:12,fontFace:'Arial'});
+  if(cache.arrest&&cache.arrest.years.length){const a=idxSeries(cache.arrest,1e5);
+   sl.addText('Arrests / 100k (enforcement activity)',{x:6.9,y:1.5,w:6,h:0.3,color:FOCUS,bold:true,fontSize:13,fontFace:'Arial'});
+   sl.addImage({data:pcImage(a.pr,a.cr,a.yrs),x:6.8,y:1.85,w:6.1,h:3.2});}
+  else sl.addText('Arrest data unavailable in this build.',{x:6.9,y:2.4,w:6,h:0.4,color:MUTE,italic:true,fontSize:12,fontFace:'Arial'});
+  sl.addText('Arrests measure police enforcement activity, not the amount of crime.',{x:0.6,y:5.25,w:12,h:0.3,color:INK,bold:true,fontSize:11,fontFace:'Arial'});
   sl.addText('Source: NYPD Shooting Incident Data & Arrests Data (NYC Open Data), by precinct.',{x:0.6,y:6.8,w:12,h:0.3,color:MUTE,fontSize:9,fontFace:'Arial'});}
- // traffic & 311 (borough)
- if((EXP.traffic)||(EXP.c311)){const sl=pptx.addSlide();sl.background={color:WHITE};
-  sl.addText('Traffic & 311 — '+((EXP.traffic&&EXP.traffic.label)||(EXP.c311&&EXP.c311.label)||''),{x:0.6,y:0.4,w:12,h:0.6,color:NAVY,bold:true,fontSize:24,fontFace:'Arial'});
-  if(EXP.traffic){const t=EXP.traffic.rows,last=t[t.length-1];
-   sl.addText([{text:'Motor-vehicle crashes ('+last.yr+')\n',options:{fontSize:15,bold:true,color:NAVY}},{text:(+last.crashes).toLocaleString()+' crashes · '+(+last.inj).toLocaleString()+' injured · '+(+last.kill).toLocaleString()+' killed',options:{fontSize:13,bold:true,color:INK}}],{x:0.6,y:1.4,w:6,h:1.2,fontFace:'Arial'});}
-  if(EXP.c311){const top=EXP.c311.rows.slice(0,6);
-   sl.addText([{text:'Top 311 complaint types (last 12 months)\n',options:{fontSize:15,bold:true,color:NAVY}}].concat(top.map(r=>({text:'• '+r.complaint_type+' — '+(+r.n).toLocaleString()+'\n',options:{fontSize:12,bold:false,color:INK}}))),{x:0.6,y:2.9,w:12,h:3,fontFace:'Arial'});}
-  sl.addText('Source: NYC Motor Vehicle Collisions and 311 Service Requests. City data is not tagged to a precinct; figures are borough-level.',{x:0.6,y:6.8,w:12,h:0.3,color:MUTE,fontSize:9,fontFace:'Arial'});}
+ // traffic & street safety — crashes + citations
+ {const sl=pptx.addSlide();sl.background={color:WHITE};
+  sl.addText('Traffic & Street Safety',{x:0.6,y:0.4,w:12,h:0.6,color:NAVY,bold:true,fontSize:28,fontFace:'Arial'});
+  if(EXP.crash){const c=EXP.crash,l=c.last;
+   sl.addText('Motor-vehicle crashes / 100k',{x:0.6,y:1.02,w:6,h:0.3,color:FOCUS,bold:true,fontSize:13,fontFace:'Arial'});
+   sl.addImage({data:pcImage(c.pr,c.cr,c.yrs),x:0.5,y:1.4,w:6.1,h:3.1});
+   sl.addText((+l.crashes).toLocaleString()+' crashes · '+Math.round(+l.inj).toLocaleString()+' injured · '+(+l.kill).toLocaleString()+' killed (latest year)',{x:0.6,y:4.6,w:6.3,h:0.4,color:INK,bold:true,fontSize:11,fontFace:'Arial'});}
+  else sl.addText('Crash data unavailable in this build.',{x:0.6,y:2.4,w:6,h:0.4,color:MUTE,italic:true,fontSize:12,fontFace:'Arial'});
+  if(EXP.cite&&EXP.cite.years.length){const c=idxSeries(EXP.cite,1000);
+   sl.addText('Traffic citations / 1,000 (NYPD B-summonses)',{x:6.9,y:1.02,w:6,h:0.3,color:FOCUS,bold:true,fontSize:13,fontFace:'Arial'});
+   sl.addImage({data:pcImage(c.pr,c.cr,c.yrs),x:6.8,y:1.4,w:6.1,h:3.1});}
+  else sl.addText('Citation data unavailable in this build.',{x:6.9,y:2.4,w:6,h:0.4,color:MUTE,italic:true,fontSize:12,fontFace:'Arial'});
+  sl.addText('Crashes are ZIP-area-weighted to the precinct; citations are by issuing command.',{x:0.6,y:5.25,w:12,h:0.3,color:INK,bold:true,fontSize:11,fontFace:'Arial'});
+  sl.addText('Source: NYC Motor Vehicle Collisions & NYPD Moving-Violation (B) Summonses (NYC Open Data).',{x:0.6,y:6.8,w:12,h:0.3,color:MUTE,fontSize:9,fontFace:'Arial'});}
+ // crash causes + 311
+ {const cpRows=EXP.crashPie&&EXP.crashPie.byPrecinct&&EXP.crashPie.byPrecinct[String(P)];
+  const have311=EXP.c311&&EXP.c311.rows&&EXP.c311.rows.length;
+  if(cpRows||have311){const sl=pptx.addSlide();sl.background={color:WHITE};
+   sl.addText('Crash Causes & 311 Complaints',{x:0.6,y:0.4,w:12,h:0.6,color:NAVY,bold:true,fontSize:26,fontFace:'Arial'});
+   if(cpRows){const cp=cleanPie(cpRows,titleCase);
+    sl.addText('Top crash contributing factors (last 12 months)',{x:0.6,y:1.02,w:6.2,h:0.3,color:FOCUS,bold:true,fontSize:12.5,fontFace:'Arial'});
+    sl.addImage({data:pieImage(cp.labels.slice(0,8),cp.vals.slice(0,8),640,440),x:0.4,y:1.45,w:6.3,h:3.7});}
+   else sl.addText('Crash-factor data unavailable in this build.',{x:0.6,y:2.4,w:6,h:0.4,color:MUTE,italic:true,fontSize:12,fontFace:'Arial'});
+   if(have311){const top=EXP.c311.rows.slice(0,8);
+    sl.addText('Top 311 complaint types (last 12 months)',{x:6.9,y:1.02,w:6,h:0.3,color:FOCUS,bold:true,fontSize:12.5,fontFace:'Arial'});
+    sl.addText(top.map(r=>({text:'• '+titleCase(r.complaint_type)+' — '+(+r.n).toLocaleString()+'\n',options:{fontSize:12,color:INK,bold:false,paraSpaceAfter:4}})),{x:6.9,y:1.5,w:6,h:3.8,fontFace:'Arial',valign:'top'});}
+   else sl.addText('311 data unavailable in this build.',{x:6.9,y:2.4,w:6,h:0.4,color:MUTE,italic:true,fontSize:12,fontFace:'Arial'});
+   sl.addText('Collisions and 311 requests are not precinct-tagged; figures are ZIP-area-weighted to the precinct.',{x:0.6,y:6.8,w:12,h:0.3,color:MUTE,fontSize:9,fontFace:'Arial'});}}
+ // 911 calls for service
+ {const sl=pptx.addSlide();sl.background={color:WHITE};
+  sl.addText('911 Calls for Service',{x:0.6,y:0.4,w:12,h:0.6,color:NAVY,bold:true,fontSize:28,fontFace:'Arial'});
+  if(EXP.n911&&EXP.n911.years.length){const s=idxSeries(EXP.n911,1000);const ly=s.yrs[s.yrs.length-1];const inc=(EXP.n911.byP[P]||{})[ly]||0;
+   sl.addText('911 calls / 1,000 residents',{x:0.6,y:1.02,w:6,h:0.3,color:FOCUS,bold:true,fontSize:13,fontFace:'Arial'});
+   sl.addImage({data:pcImage(s.pr,s.cr,s.yrs),x:0.5,y:1.45,w:6.3,h:3.5});
+   sl.addText(Math.round(inc).toLocaleString()+' calls in '+ly,{x:0.6,y:5.05,w:6,h:0.3,color:INK,bold:true,fontSize:11,fontFace:'Arial'});}
+  else sl.addText('911 call volume unavailable in this build.',{x:0.6,y:2.4,w:6,h:0.4,color:MUTE,italic:true,fontSize:12,fontFace:'Arial'});
+  const npRows=EXP.n911Pie&&EXP.n911Pie.byPrecinct&&EXP.n911Pie.byPrecinct[String(P)];
+  if(npRows){const cp=cleanPie(npRows,prettyCall);
+   sl.addText('911 call types (last 12 months)',{x:6.9,y:1.02,w:6,h:0.3,color:FOCUS,bold:true,fontSize:13,fontFace:'Arial'});
+   sl.addImage({data:pieImage(cp.labels.slice(0,8),cp.vals.slice(0,8),660,460),x:6.7,y:1.45,w:6.3,h:3.7});}
+  else sl.addText('911 call-type breakdown unavailable in this build.',{x:6.9,y:2.4,w:6,h:0.4,color:MUTE,italic:true,fontSize:12,fontFace:'Arial'});
+  sl.addText('Source: NYPD Calls for Service (NYC Open Data), by precinct.',{x:0.6,y:6.8,w:12,h:0.3,color:MUTE,fontSize:9,fontFace:'Arial'});}
  // sources
  s=pptx.addSlide();s.background={color:NAVY};
  s.addText('Sources & Verification',{x:0.6,y:0.7,w:12,h:0.6,color:WHITE,bold:true,fontSize:30,fontFace:'Arial'});
@@ -762,7 +839,14 @@ async function renderTrafficPie(){const el=document.getElementById('trafficPieSt
 async function loadCiteYear(){if(cache.cite)return cache.cite;{const j=await fetchJSON('citations.json');if(j&&j.byPrecinct){cache.cite=fileToIndex(j);return cache.cite;}}let rows=[];for(const ds of [DS.bsumH,DS.bsumY]){const r=await soql(ds,'$select=date_extract_y(violation_date) as yr, rpt_owning_cmd as precinct, count(1) as n&$group=yr,rpt_owning_cmd&$limit=20000');if(r)rows=rows.concat(r);}if(!rows.length)return null;cache.cite=indexRows(rows,'precinct');return cache.cite;}
 async function renderCite(){const el=document.getElementById('citeStats');el.innerHTML='<span class="loadnote">Loading citations…</span>';drawLiveSeries('cite','citeStats',await loadCiteYear(),'Citations','/1k',1000);}
 async function renderCiteMonthly(){const el=document.getElementById('citeMoStats');if(el)el.innerHTML='<span class="loadnote">Loading…</span>';if(!cache.citeMo)cache.citeMo=await fetchJSON('citations_monthly.json')||await liveMonthlyPct([DS.bsumH,DS.bsumY],'violation_date','rpt_owning_cmd');monthlyBand('citeMo','citeMoStats',cache.citeMo,1000,'/1k');}
-async function load911Year(){if(cache.n911)return cache.n911;{const j=await fetchJSON('n911.json');if(j&&j.byPrecinct){cache.n911=fileToIndex(j);return cache.n911;}}let rows=[];for(const ds of [DS.cadH,DS.cadY]){const r=await soql(ds,'$select=date_extract_y(create_date) as yr, nypd_pct_cd as precinct, count(1) as n&$group=yr,nypd_pct_cd&$limit=20000');if(r)rows=rows.concat(r);}if(!rows.length)return null;cache.n911=indexRows(rows,'precinct');return cache.n911;}
+async function load911Year(){if(cache.n911)return cache.n911;
+ {const j=await fetchJSON('n911.json');if(j&&j.byPrecinct&&(j.years||[]).length>=2){cache.n911=fileToIndex(j);return cache.n911;}}
+ // The historic CAD table is huge; an unbounded date_extract_y aggregation times out server-side.
+ // Aggregate year-by-year with an indexed date-range filter instead (fast, reliable).
+ const now=new Date().getFullYear(),rows=[];
+ const yrQ=(ds,y)=>soql(ds,'$select=nypd_pct_cd as precinct, count(1) as n&$where='+encodeURIComponent("create_date>='"+y+"-01-01T00:00:00' AND create_date<'"+(y+1)+"-01-01T00:00:00' AND nypd_pct_cd IS NOT NULL")+'&$group=nypd_pct_cd&$limit=5000');
+ for(let y=2018;y<=now;y++){let r=await yrQ(DS.cadH,y);if((!r||!r.length)&&y>=now-1)r=await yrQ(DS.cadY,y);if(r)r.forEach(o=>rows.push({yr:y,precinct:o.precinct,n:o.n}));}
+ if(!rows.length)return null;cache.n911=indexRows(rows,'precinct');return cache.n911;}
 async function render911(){const el=document.getElementById('n911Stats');el.innerHTML='<span class="loadnote">Loading 911 calls…</span>';drawLiveSeries('n911trend','n911Stats',await load911Year(),'911 calls','/1k',1000);}
 async function render911Monthly(){const el=document.getElementById('n911MoStats');if(el)el.innerHTML='<span class="loadnote">Loading…</span>';if(!cache.n911Mo)cache.n911Mo=await fetchJSON('n911_monthly.json')||await liveMonthlyPct([DS.cadH,DS.cadY],'create_date','nypd_pct_cd');monthlyBand('n911Mo','n911MoStats',cache.n911Mo,1000,'/1k');}
 async function render911Pie(){const el=document.getElementById('n911pieStats');el.innerHTML='<span class="loadnote">Loading…</span>';
