@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: pip install requests xlrd openpyxl numpy
+      - run: pip install requests xlrd openpyxl numpy shapely
       - name: Refresh live feeds (shootings/arrests/traffic/311/911/citations + 311 wait)
         env: { SOCRATA_APP_TOKEN: '${{ secrets.SOCRATA_APP_TOKEN }}' }
         run: python refresh_live.py
