@@ -63,6 +63,7 @@ select{min-width:140px}
 .chartbox.sm{height:260px}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
 .tag{display:inline-flex;gap:6px;align-items:center;font-size:12px;font-weight:bold;color:var(--mute)}
+.flag{color:var(--bad);font-weight:bold}
 .pill{display:inline-block;background:var(--navy);color:#fff;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:bold}
 table{width:100%;border-collapse:collapse;font-size:13px}
 .tablewrap{overflow-x:auto}
@@ -95,6 +96,8 @@ details.acc[open]>summary .chev{transform:rotate(90deg)}
 .tabbtn.active{color:var(--navy);border-bottom-color:var(--gold)}
 :root[data-theme="dark"] .tabbtn.active{color:var(--focus)}
 .tabpane[hidden]{display:none}
+[hidden]{display:none!important}
+#asel{max-width:min(360px,100%)}
 .loadnote{font-size:12px;color:var(--mute);font-weight:bold}
 .srconly{font-size:11px;color:var(--mute);margin-top:4px}
 
@@ -110,6 +113,7 @@ select,button.btn,.themebtn,.ctl label,.tag{font-size:13px}
  .chartbox{height:300px}.chartbox.sm{height:270px}.row.two{grid-template-columns:1fr}
  .tabbtn{padding:9px 10px;font-size:14px}table{font-size:13px}th,td{padding:6px 7px}
  select{min-width:120px}#tip{max-width:82vw}
+ .ctl label{display:none}.ctl{width:100%}.ctl select{flex:1 1 100%;max-width:100%;min-width:0}
 }
 </style>
 </head>
@@ -117,8 +121,11 @@ select,button.btn,.themebtn,.ctl label,.tag{font-size:13px}
 <header>
  <h1><span class="k">NYC · PUBLIC SAFETY</span>Precinct Public Safety Dashboard</h1>
  <div class="ctl">
-  <label for="psel">Precinct</label>
+  <label for="gsel" id="glab">Geography</label>
+  <select id="gsel" aria-label="Select geography type"></select>
+  <label for="psel" id="plab">Precinct</label>
   <select id="psel" aria-label="Select precinct"></select>
+  <select id="asel" aria-label="Select area" hidden></select>
   <label for="tsel">Timeframe</label>
   <select id="tsel" aria-label="Select timeframe">
    <option value="2000">Full history (2000–2025)</option>
@@ -147,6 +154,22 @@ select,button.btn,.themebtn,.ctl label,.tag{font-size:13px}
    <button class="tabbtn" data-tab="t311" role="tab">311 Calls</button>
    <button class="tabbtn" data-tab="t911" role="tab">911 Calls</button>
   </div>
+  <div id="geoview" hidden>
+   <div id="geo-sub" class="foot" style="margin:0 0 12px;font-weight:bold"></div>
+   <div id="geo-note" class="card" hidden></div>
+   <div id="geo-traffic" hidden>
+    <div class="card">
+     <h2>Motor-vehicle crashes by area</h2>
+     <div class="cap" id="gTrafficCap"></div>
+     <div class="toolbar"><label class="tag" for="gcm">Measure</label><select id="gcm"><option value="crashes">Crashes</option><option value="inj">People injured</option><option value="kill">People killed</option></select><span class="tag">Band = middle 50% of residential areas · dashed = citywide · dotted = median</span></div>
+     <div class="chartbox"><canvas id="gTraffic"></canvas></div>
+     <div id="gTrafficStats" style="margin-top:10px"></div>
+    </div>
+    <div class="card"><h2>Last 12 months</h2><div class="cap">Same measure, monthly · area vs citywide · middle-50% band</div><div class="chartbox sm"><canvas id="gTrafficMo"></canvas></div><div id="gTrafficMoStats" style="margin-top:10px"></div></div>
+    <div class="card"><div class="foot" id="gTrafficFoot"></div><div class="foot" style="margin-top:6px">Traffic citations and contributing-factor breakdowns are still precinct-only.</div></div>
+   </div>
+  </div>
+
   <div id="tab-crime" class="tabpane" role="tabpanel">
 
  <div class="card">
@@ -862,7 +885,92 @@ function renderAll(){
  if(activeTab==='crime'){renderShootMonthly();renderArrestMonthly();}else if(activeTab==='traffic'){renderTrafficMonthly();renderTrafficPie();renderCite();renderCiteMonthly();}else if(activeTab==='t311'){render311Monthly();render311Wait();}else if(activeTab==='t911'){render911();render911Monthly();render911Pie();}
  if(activeTab==='crime'){renderShootings();renderArrests();}else if(activeTab==='traffic')renderTraffic();else if(activeTab==='t311')render311();
  document.getElementById('foot').innerHTML='Sources: NYPD Historical Crime Data by Precinct (CompStat), 2000–2025 · population from the 2020 Census + NYC Council ACS estimates (annual model) · NYPD Domestic Violence reports 2020–2025 · NYC CCRB 2000–2025. Rates per 100,000 residents; ranks among 76 residential precincts (Central Park excluded). The PPTX/XLSX buttons build a report for the selected precinct in your browser.<div style=\'margin-top:8px;font-weight:bold;color:var(--ink);font-size:13px\'>Created by Frank Fredericks</div>';
+ if(GEO!=="precinct"){applyGeoMode();renderGeo();}
 }
+// ===== Geography layer (any-boundary views; data precomputed by refresh_geo.py) =====
+const GEO_LABEL={precinct:'Police Precinct',cb:'Community Board',council:'City Council District',assembly:'State Assembly District',senate:'State Senate District',congress:'US Congressional District',zcta:'ZIP (MODZCTA)',nta:'Neighborhood (NTA)'};
+const GEO_PARTIAL={senate:'Some State Senate districts extend outside NYC; rates use the NYC portion only.',congress:'Some congressional districts extend outside NYC; rates use the NYC portion only.'};
+const GEO_MINPOP=5000; // below this (parks, airports, cemeteries) per-capita rates are meaningless: counts only
+const CRASH_METRICS=[['crashes','Crashes'],['inj','People injured'],['kill','People killed']];
+let GEO='precinct',AREA=null,GIDX=null,GPOP=null,GCM='crashes';
+const gsel=document.getElementById('gsel'),asel=document.getElementById('asel');
+function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+function geoAreaLabel(a){const L=(GIDX&&GIDX[GEO]&&GIDX[GEO].areas)||[];const o=L.find(x=>x.id===String(a));return o?o.label:String(a);}
+function fillAreas(){asel.innerHTML='';((GIDX[GEO]||{}).areas||[]).forEach(a=>{const o=document.createElement('option');o.value=a.id;const pp=(GPOP[GEO]||{})[a.id]||0;o.textContent=a.label+(pp<GEO_MINPOP?' · non-residential':'');asel.appendChild(o);});}
+function setGeoHash(){if(GEO==='precinct')setHash();else location.replace('#g='+GEO+'&a='+encodeURIComponent(AREA));}
+function applyGeoMode(){const on=GEO!=='precinct';
+ psel.hidden=on;asel.hidden=!on;document.getElementById('plab').textContent=on?'Area':'Precinct';
+ document.getElementById('kpis').hidden=on;document.querySelector('.exportbar').hidden=on;
+ document.getElementById('geoview').hidden=!on;
+ ['crime','traffic','311','911'].forEach(k=>{const el=document.getElementById('tab-'+k);const t=k==='311'?'t311':k==='911'?'t911':k;el.hidden=on||activeTab!==t;});
+ document.getElementById('geo-traffic').hidden=!(on&&activeTab==='traffic');
+ document.getElementById('geo-note').hidden=!(on&&activeTab!=='traffic');}
+function setGeo(g,a){GEO=g;lsSet('geo',g);
+ if(g!=='precinct'){fillAreas();const ids=[...asel.options].map(o=>o.value);AREA=(a&&ids.includes(String(a)))?String(a):(ids.includes(lsGet('area_'+g))?lsGet('area_'+g):ids[0]);asel.value=AREA;lsSet('area_'+g,AREA);}
+ gsel.value=g;applyGeoMode();setGeoHash();if(g!=='precinct')renderGeo();else renderAll();}
+gsel.addEventListener('change',()=>setGeo(gsel.value));
+asel.addEventListener('change',()=>{AREA=asel.value;lsSet('area_'+GEO,AREA);setGeoHash();renderGeo();});
+psel.addEventListener('change',()=>{if(GEO==='precinct')lsSet('area_precinct',String(P));});
+document.querySelectorAll('.tabbtn').forEach(b=>b.addEventListener('click',()=>{if(GEO!=='precinct'){applyGeoMode();renderGeo();}}));
+(async function initGeo(){
+ const [ix,pop]=await Promise.all([fetchJSON('boundaries/index.json'),fetchJSON('boundaries/population.json')]);
+ if(!ix||!pop){gsel.hidden=true;document.getElementById('glab').hidden=true;return;} // feeds missing: precinct-only dashboard, unchanged
+ GIDX=ix;GPOP=pop;
+ Object.keys(GEO_LABEL).forEach(k=>{if(k==='precinct'||ix[k]){const o=document.createElement('option');o.value=k;o.textContent=GEO_LABEL[k];gsel.appendChild(o);}});
+ const h=new URLSearchParams(location.hash.slice(1));
+ let g=h.get('g'),a=h.get('a');
+ if(!(g&&GEO_LABEL[g]&&(g==='precinct'||ix[g]))){g=h.get('p')?'precinct':(lsGet('geo')||'precinct');a=null;if(!GEO_LABEL[g]||(g!=='precinct'&&!ix[g]))g='precinct';}
+ if(g!=='precinct')setGeo(g,a);else{gsel.value='precinct';GEO='precinct';}
+})();
+
+function geoBandVals(byArea,keys,field,mult){
+ const pop=GPOP[GEO]||{},ids=Object.keys(pop).filter(id=>pop[id]>=GEO_MINPOP);
+ const val=(id,k)=>{const c=((byArea[id]||{})[k]||{})[field]||0;return UNIT==='abs'?c:(pop[id]?c/pop[id]*mult:0);};
+ const totPop=(GPOP._meta&&GPOP._meta.nyc_total)||Object.values(pop).reduce((x,y)=>x+y,0);
+ const q1=[],md=[],q3=[],city=[];
+ keys.forEach(k=>{const a=ids.map(id=>val(id,k)).sort((x,z)=>x-z);q1.push(pctile(a,25));md.push(pctile(a,50));q3.push(pctile(a,75));});
+ return {ids,val,q1,md,q3,totPop};}
+// Citywide benchmark = sum of mapped areas (not j.city), so it is comparable to area values in years
+// when many crashes lack coordinates (up to ~17% pre-2017).
+function geoMapped(byArea,k,field){let c=0;for(const id in byArea){const v=(byArea[id]||{})[k];if(v)c+=v[field]||0;}return c;}
+function geoCityVal(byArea,k,field,mult,totPop,n){const c=geoMapped(byArea,k,field);return UNIT==='abs'?(n?c/n:0):(totPop?c/totPop*mult:0);}
+function drawGeoBand(cid,labels,v,area,label){const col=liveColors(),nm=GEO_LABEL[GEO].replace(/ \(.*\)/,'');
+ drawLine(cid,[{label:'Q1',data:v.q1,borderColor:'rgba(0,0,0,0)',backgroundColor:col.band,pointRadius:0,fill:false,order:5},
+  {label:'Middle 50% of '+nm.toLowerCase()+'s',data:v.q3,borderColor:'rgba(0,0,0,0)',backgroundColor:col.band,pointRadius:0,fill:'-1',order:5},
+  {label:'Median',data:v.md,borderColor:col.med,borderDash:[2,3],borderWidth:1.5,pointRadius:0,fill:false,order:4},
+  {label:UNIT==='abs'?'Citywide average':'Citywide',data:v.city,borderColor:col.city,borderDash:[7,4],borderWidth:2.3,pointRadius:0,fill:false,order:3},
+  {label:label,data:v.pr,borderColor:col.focus,borderWidth:3.3,pointRadius:0,fill:false,order:1,tension:.12}],labels);}
+function geoRank(v,k){const r=v.val(AREA,k);let higher=0;v.ids.forEach(id=>{if(v.val(id,k)>r)higher++;});return higher+1;}
+
+async function renderGeo(){if(GEO==='precinct'||!GIDX)return;
+ const lab=geoAreaLabel(AREA),pop=(GPOP[GEO]||{})[AREA]||0,lowpop=pop<GEO_MINPOP;
+ document.getElementById('geo-sub').innerHTML=`${esc(GEO_LABEL[GEO])}: <b>${esc(lab)}</b> · 2020 Census population ${pop.toLocaleString()}`+(lowpop?' · <span class="flag">non-residential area — counts only, no per-capita rate or rank</span>':'');
+ document.getElementById('geo-note').innerHTML=`<h2>Available by police precinct only (for now)</h2><div class="cap">This tab’s data — CompStat crime history, domestic violence, CCRB, shootings, arrests, 311 and 911 — is still published to the dashboard by precinct. Switch <b>Geography</b> to <b>Police Precinct</b> to see it. Per-${esc(GEO_LABEL[GEO].toLowerCase())} versions of the point-level datasets are planned.</div>`;
+ if(activeTab!=='traffic')return;
+ const st=document.getElementById('gTrafficStats');st.innerHTML='<span class="loadnote">Loading crashes…</span>';
+ const j=await fetchJSON('feeds/collisions__'+GEO+'.json');
+ if(!j||!j.byArea){st.innerHTML='<span class="loadnote">Crash data for this geography loads after the scheduled refresh runs.</span>';['gTraffic','gTrafficMo'].forEach(c=>{if(charts[c])charts[c].destroy();});document.getElementById('gTrafficMoStats').innerHTML='';return;}
+ const fld=GCM,fl=CRASH_METRICS.find(x=>x[0]===fld)[1],mult=1e5,gen=String(j.generated||''),curY=gen.slice(0,4),curM=gen.slice(0,7);
+ const useAbs=UNIT==='abs'||lowpop,saveU=UNIT;if(lowpop)UNIT='abs';
+ try{
+ const yrs=Object.keys(j.city).filter(k=>k.length===4&&k<curY&&+k>=START).sort();
+ const v=geoBandVals(j.byArea,yrs,fld,mult);v.pr=yrs.map(k=>v.val(AREA,k));v.city=yrs.map(k=>geoCityVal(j.byArea,k,fld,mult,v.totPop,v.ids.length));
+ drawGeoBand('gTraffic',yrs,v,AREA,lab);
+ const ly=yrs[yrs.length-1],raw=((j.byArea[AREA]||{})[ly])||{},ytd=((j.byArea[AREA]||{})[curY])||{};
+ const uu=useAbs?'':'/100k',n=v.ids.length;
+ const rankTxt=lowpop?'':` · <span class="pill">#${geoRank(v,ly)} of ${n}</span>`;
+ const r=v.pr[v.pr.length-1],cr=v.city[v.city.length-1];
+ st.innerHTML=`<div class="statline">${ly}: ${fl.toLowerCase()} <b>${f1(r)}</b>${uu} vs <b>${f1(cr)}</b>${useAbs?' avg area':' city'}${rankTxt} &nbsp;<span class="${r<cr?'dn':'up'}">${sgn(pc(cr,r))}</span> · <b>${(raw.crashes||0).toLocaleString()}</b> crashes · <b>${(raw.inj||0).toLocaleString()}</b> injured · <b>${(raw.kill||0).toLocaleString()}</b> killed &nbsp;·&nbsp; ${curY} to date: ${(ytd.crashes||0).toLocaleString()} crashes, ${(ytd.kill||0).toLocaleString()} killed</div>`;
+ document.getElementById('gTrafficCap').textContent=fl+(useAbs?' (counts)':' per 100,000 residents')+' — '+lab+' · '+(yrs[0]||'')+'–'+(ly||'')+' · rank among '+n+' residential areas';
+ const months=Object.keys(j.city).filter(k=>k.length===7&&k<curM).sort().slice(-12);
+ const vm=geoBandVals(j.byArea,months,fld,mult);vm.pr=months.map(k=>vm.val(AREA,k));vm.city=months.map(k=>geoCityVal(j.byArea,k,fld,mult,vm.totPop,vm.ids.length));
+ drawGeoBand('gTrafficMo',months.map(fmtMonth),vm,AREA,lab);
+ document.getElementById('gTrafficMoStats').innerHTML=months.length?`<div class="statline">Through ${fmtMonth(months[months.length-1])}: <b>${f1(vm.pr[vm.pr.length-1])}</b>${uu} vs <b>${f1(vm.city[vm.city.length-1])}</b>${useAbs?' avg area':' city'}</div>`:'';
+ const um=k=>{const c=((j.city||{})[k]||{}).crashes||0;return c?100*(c-geoMapped(j.byArea,k,'crashes'))/c:0;};
+ document.getElementById('gTrafficFoot').innerHTML=`Source: ${esc(j.source||'NYPD Motor Vehicle Collisions')}, refreshed ${esc(gen)}. Each crash is assigned to an area by its reported location. Crashes without a usable location can’t be assigned and are left out of both the area and the citywide lines, so the two stay comparable: <b>${f1(um(ly))}%</b> of crashes in ${esc(ly)} (${f1(um(yrs[0]))}% in ${esc(yrs[0])}), so true totals run that much higher. Population: 2020 Census blocks.${GEO_PARTIAL[GEO]?' '+GEO_PARTIAL[GEO]:''} ${esc(curY)} is partial and excluded from the yearly chart; the current month is excluded from the monthly chart.`;
+ }finally{UNIT=saveU;}}
+document.getElementById('gcm').addEventListener('change',e=>{GCM=e.target.value;renderGeo();});
 renderAll();
 // ---- definition tooltips (? bubbles) ----
 (function(){const tip=document.getElementById('tip');let pinned=false;

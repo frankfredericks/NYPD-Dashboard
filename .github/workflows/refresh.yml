@@ -16,6 +16,9 @@ jobs:
       - name: Refresh live feeds (shootings/arrests/traffic/311/911/citations + 311 wait)
         env: { SOCRATA_APP_TOKEN: '${{ secrets.SOCRATA_APP_TOKEN }}' }
         run: python refresh_live.py
+      - name: Refresh any-geography feeds (collisions tagged to precinct/CB/council/assembly/senate/congress/ZIP/NTA)
+        env: { SOCRATA_APP_TOKEN: '${{ secrets.SOCRATA_APP_TOKEN }}' }
+        run: python refresh_geo.py
       - name: Refresh core data (CompStat crime + DV from NYPD Excel)
         run: python refresh_core.py
       - name: Commit updates

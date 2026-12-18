@@ -99,23 +99,28 @@ class Aggregator:
         for f in self.fields:
             cell[f] += metrics.get(f, 0) or 0
 
-    def add_tagged(self, tags, period, metrics):
-        """Use when the caller already tagged the point (tags=None means no coords)."""
-        self.total += 1
+    def add_tagged(self, tags, period, metrics, weight=1, count=True):
+        """Use when the caller already tagged the point (tags=None means no coords).
+        weight = records this row represents (for pre-grouped rows); count=False skips the coverage
+        tallies, for when one row is added to several periods (e.g. a year and a month)."""
+        if count:
+            self.total += weight
         self._bump(self.city, period, metrics)
         if tags is None:
-            self.unmapped += 1
+            if count:
+                self.unmapped += weight
             return
         for g in self.geos:
             a = tags.get(g)
             if a is None:
-                self.outside[g] += 1
+                if count:
+                    self.outside[g] += weight
             else:
                 self._bump(self.by[g].setdefault(a, {}), period, metrics)
 
-    def add(self, lon, lat, period, metrics):
+    def add(self, lon, lat, period, metrics, weight=1, count=True):
         tags = tag_point(lon, lat, self.geos) if lon is not None else None
-        self.add_tagged(tags, period, metrics)
+        self.add_tagged(tags, period, metrics, weight, count)
 
     def write(self, outdir="feeds", **meta):
         os.makedirs(os.path.join(HERE, outdir), exist_ok=True)
@@ -125,7 +130,7 @@ class Aggregator:
             obj.update({
                 "geo": g, "metric_fields": self.fields,
                 "byArea": self.by[g], "city": self.city,
-                "total_rows": self.total,
+                "total_records": self.total,
                 "unmapped_pct": pct(self.unmapped),             # no/invalid coordinates
                 "outside_pct": pct(self.outside[g]),            # coords, but outside every polygon
             })
