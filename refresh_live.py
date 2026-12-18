@@ -261,7 +261,6 @@ if __name__=='__main__':
     safe(bymonth,'citations_monthly.json',['bsumH','bsumY'],'violation_date','rpt_owning_cmd','NYPD B Summons')
     safe(crime_monthly)
     safe(traffic)
-    safe(c311)
-    safe(wait311)
+    # 311 totals/types/monthly/resolution time moved to refresh_service.py (precinct-native, cached by month)
     safe(n911_pie)
     print('done.')

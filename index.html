@@ -273,16 +273,17 @@ select,button.btn,.themebtn,.ctl label,.tag{font-size:13px}
     <h2>311 complaint mix</h2>
     <div class="cap" id="c311PieCap">Share of top complaint types — precinct level</div>
     <div class="chartbox sm"><canvas id="c311pie"></canvas></div>
-    <div class="foot">Source: NYC 311 Service Requests. Not precinct-tagged, so requests are area-weighted from ZIP codes to precincts.</div>
+    <div class="foot">Source: NYC 311 Service Requests (2020–present), counted by the police precinct 311 records on each request.</div>
    </div>
-   <div class="card"><h2>311 resolution time</h2><div class="cap">Average days to close a request — precinct vs citywide (all agencies combined; a mix of fast NYPD and slow housing/DOT closures)</div><div class="chartbox sm"><canvas id="wait311"></canvas></div><div id="wait311Stats" style="margin-top:10px"><span class="loadnote">Loads after the scheduled refresh computes it.</span></div><div class="foot">Source: NYC 311 (created → closed). Computed by the scheduled refresh; ZIP area-weighted to precincts.</div></div>
+   <div class="card"><h2>311 resolution time</h2><div class="cap">Average calendar days from request to closure (same-day = 0; current year shown once complete) — precinct vs citywide (all agencies combined; a mix of fast NYPD and slow housing/DOT closures)</div><div class="chartbox sm"><canvas id="wait311"></canvas></div><div id="wait311Stats" style="margin-top:10px"><span class="loadnote">Loads after the scheduled refresh computes it.</span></div><div class="foot">Source: NYC 311 (created → closed). Computed by the scheduled refresh; ZIP area-weighted to precincts.</div></div>
   </div>
 
   <div id="tab-911" class="tabpane" role="tabpanel" hidden>
    <div class="card"><h2>911 calls for service over time</h2><div class="cap" id="n911Cap">Dispatched 911 calls per 1,000 residents — precinct vs citywide, middle-50% band (2018–present)</div><div class="chartbox"><canvas id="n911trend"></canvas></div><div id="n911Stats" style="margin-top:10px"><span class="loadnote">Loads live from NYC Open Data on the hosted site.</span></div></div>
+   <div class="card"><h2>911 response time</h2><div class="cap">Average minutes from call entry to first officer on scene · precinct vs citywide · middle-50% band · lower is faster</div><div class="toolbar"><label class="tag" for="respcls">Call priority</label><select id="respcls"><option value="critical">Critical (e.g. shots fired, robbery in progress)</option><option value="serious">Serious</option><option value="noncritical">Non-critical</option></select></div><div class="chartbox sm"><canvas id="resp"></canvas></div><div id="respStats" style="margin-top:10px"></div><div class="foot" id="respFoot" style="margin-top:6px"></div></div>
    <div class="row two">
     <div class="card"><h2>911 calls — last 12 months</h2><div class="cap">Per 1,000 residents · precinct vs citywide · middle-50% band</div><div class="chartbox sm"><canvas id="n911Mo"></canvas></div><div id="n911MoStats" style="margin-top:10px"></div></div>
-    <div class="card"><h2>911 Call Type</h2><div class="cap" id="n911PieCap">Top call types in the last 12 months</div><div class="chartbox sm"><canvas id="n911pie"></canvas></div><div id="n911pieStats" style="margin-top:10px"></div></div>
+    <div class="card"><h2>911 calls by type</h2><div class="cap" id="n911PieCap">Top call types in the last 12 months</div><div class="chartbox sm"><canvas id="n911pie"></canvas></div><div id="n911pieStats" style="margin-top:10px"></div></div>
    </div>
    <div class="foot">Source: NYPD Calls for Service (CAD), 2018–present. Call volume reflects demand/dispatch, not crime.</div>
   </div>
@@ -348,7 +349,7 @@ document.querySelectorAll('.tabbtn').forEach(b=>b.addEventListener('click',()=>{
  document.getElementById('tab-crime').hidden=(t!=='crime');document.getElementById('tab-traffic').hidden=(t!=='traffic');document.getElementById('tab-311').hidden=(t!=='t311');document.getElementById('tab-911').hidden=(t!=='t911');
  if(t==='traffic'){renderTraffic();renderTrafficMonthly();renderTrafficPie();renderCite();renderCiteMonthly();}
  else if(t==='t311'){render311();render311Monthly();render311Wait();}
- else if(t==='t911'){render911();render911Monthly();render911Pie();}
+ else if(t==='t911'){render911();render911Resp();render911Monthly();render911Pie();}
  else{renderShootings();renderArrests();renderShootMonthly();renderArrestMonthly();}
 }));
 
@@ -651,7 +652,7 @@ function trendRead(ff,name){const vsc=ff.vs_city,s0=ff.since2000,v19=ff.vs2019,y
     sl.addText('Top 311 complaint types (last 12 months)',{x:6.9,y:1.02,w:6,h:0.3,color:FOCUS,bold:true,fontSize:12.5,fontFace:'Arial'});
     sl.addText(top.map(r=>({text:'• '+titleCase(r.complaint_type)+' — '+(+r.n).toLocaleString()+'\n',options:{fontSize:12,color:INK,bold:false,paraSpaceAfter:4}})),{x:6.9,y:1.5,w:6,h:3.8,fontFace:'Arial',valign:'top'});}
    else sl.addText('311 data unavailable in this build.',{x:6.9,y:2.4,w:6,h:0.4,color:MUTE,italic:true,fontSize:12,fontFace:'Arial'});
-   sl.addText('Collisions and 311 requests are not precinct-tagged; figures are ZIP-area-weighted to the precinct.',{x:0.6,y:6.8,w:12,h:0.3,color:MUTE,fontSize:9,fontFace:'Arial'});}}
+   sl.addText('Collisions are not precinct-tagged; crash figures are ZIP-area-weighted to the precinct.',{x:0.6,y:6.8,w:12,h:0.3,color:MUTE,fontSize:9,fontFace:'Arial'});}}
  // 911 calls for service
  {const sl=pptx.addSlide();sl.background={color:WHITE};
   sl.addText('911 Calls for Service',{x:0.6,y:0.4,w:12,h:0.6,color:NAVY,bold:true,fontSize:28,fontFace:'Arial'});
@@ -783,7 +784,7 @@ async function render311(){const el=document.getElementById('c311Stats');el.inne
  const totOf=(p,y)=>{const d=j.byPrecinct[String(p)];return d&&d.total&&d.total[y]!=null?+d.total[y]:0;};
  const typOf=(p,y)=>{const d=j.byPrecinct[String(p)];return d&&d.types&&d.types[sel]&&d.types[sel][y]!=null?+d.types[sel][y]:0;};
  const countOf=(sel==='__total')?totOf:typOf;
- document.getElementById('c311Cap').textContent=(sel==='__total'?'All complaints':titleCase(sel))+' — requests per 1,000 residents, Precinct '+P+' (ZIP area-weighted)';
+ document.getElementById('c311Cap').textContent=(sel==='__total'?'All complaints':titleCase(sel))+' — requests per 1,000 residents, Precinct '+P;
  const st=bandChart('c311trend',countOf,years,1000);
  el.innerHTML=`<div class="statline">${st.ly}: <b>${f1(st.r)}</b>/1,000 vs <b>${f1(st.cityr)}</b> city · <span class="pill">#${st.rank} of 76</span></div>`;
  const ly=years[years.length-1];const d=j.byPrecinct[String(P)]||{types:{}};
@@ -791,7 +792,7 @@ async function render311(){const el=document.getElementById('c311Stats');el.inne
  const palette=['#0B2E6B','#C9A227','#2E7D5B','#7C8DB5','#B23A2E','#2E4A7F','#A9B4CC','#5B8C5A','#D98C5F','#6B5B95','#8A6D12','#3A7CA5'];
  if(charts.c311pie)charts.c311pie.destroy();
  charts.c311pie=new Chart(document.getElementById('c311pie'),{type:'doughnut',data:{labels,datasets:[{data:vals,backgroundColor:palette.slice(0,labels.length),borderColor:css('--card'),borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{color:css('--ink'),font:{weight:'bold',size:13},boxWidth:14,padding:8}}}}});
- document.getElementById('c311PieCap').textContent='Share of top complaint types in '+ly+' — Precinct '+P+' (ZIP area-weighted)';}
+ document.getElementById('c311PieCap').textContent='Share of top complaint types in '+ly+(ly===new Date().getFullYear()?' (to date)':'')+' — Precinct '+P;}
 async function loadMonthlyLive(){const since=new Date();since.setMonth(since.getMonth()-25);const iso=since.toISOString().slice(0,10);
  const q=d=>soql(d,'$select=date_trunc_ym(cmplnt_fr_dt) as ym,law_cat_cd,count(1) as n&$where='+encodeURIComponent('addr_pct_cd='+P+" AND cmplnt_fr_dt>'"+iso+"'")+'&$group=ym,law_cat_cd&$limit=5000');
  const [h,y]=await Promise.all([q(DS.cmpH),q(DS.cmpY)]);if(!h&&!y){document.getElementById('mvEmpty').innerHTML='The monthly view loads on the hosted site (this preview can’t fetch external data).';return;}
@@ -829,8 +830,37 @@ async function liveMonthlyZip(ds,datefield,zipfield){const since=moSince();
  r.forEach(row=>{const ym=(row.ym||'').slice(0,7),z=String(row.zip||'').split('.')[0].padStart(5,'0'),w=XWALK[z];if(!ym||!w)return;ms.add(ym);const n=+row.n||0;w.forEach(([p,fr])=>{const pk=String(p);byP[pk]=byP[pk]||{};byP[pk][ym]=(byP[pk][ym]||0)+n*fr;});});
  return {months:[...ms].sort(),byP};}
 function titleCase(s){return String(s||'').toLowerCase().replace(/\b([a-z])/g,function(m,c){return c.toUpperCase();});}
-const CALLMAP={'AMBULANCE CASE':'Medical / Ambulance','AMBULANCE':'Medical / Ambulance','ALARMS':'Alarm','ALARM':'Alarm','VISIBILITY PATROL':'Patrol Check','VISIBILITY PATROL (DIRECTED)':'Directed Patrol','INVESTIGATE/POSSIBLE CRIME':'Possible Crime','DISPUTE':'Dispute','AUTO ACCIDENT':'Vehicle Accident','VEHICLE ACCIDENT':'Vehicle Accident','EDP':'Person In Crisis','AIDED CASE':'Person Needing Aid','SICK/INJURED':'Sick / Injured','NON-CRIME CORRECTION':'Non-Crime','OTHERS':'Other','OTHER':'Other'};
-function prettyCall(s){let u=String(s||'').toUpperCase().trim();if(CALLMAP[u])return CALLMAP[u];u=u.replace(/^INVESTIGATE\/POSSIBLE CRIME[\s:\-]*/,'').replace(/^VISIBILITY PATROL[\s:\-]*/,'');return titleCase(u||s);}
+// Plain-English 911 call types. "*" = police-initiated activity NYPD logs in the same system (not a call from the public).
+const CALLMAP={
+ 'VISIBILITY PATROL: DIRECTED':'Assigned hot-spot patrol *','VISIBILITY PATROL: INTERIOR':'Building patrol, e.g. public housing *',
+ 'VISIBILITY PATROL:PUBLIC/PRIVATE EDUCATIONAL FACILITY':'School patrol *','VISIBILITY PATROL: FAMILY/HOME VISIT':'Follow-up home visit *',
+ 'STATION INSPECTION BY TRANSIT BUREAU PERSONNEL':'Subway station check *','TRAIN RUN/MOBILE ORDER MAINTENANCE SWEEP':'Subway train patrol *',
+ 'TRAIN ORDER MAINTENANCE SWEEP (TOMS)':'Subway train sweep *','HOUSE OF WORSHIP VISIT':'House of worship check *',
+ 'COMMUNITY TIME':'Neighborhood officer community time *',
+ 'QUALITY OF LIFE COMPLAINT':'Quality-of-life complaint',
+ 'INVESTIGATE/POSSIBLE CRIME: CALLS FOR HELP/INSIDE':'Call for help (indoors)','INVESTIGATE/POSSIBLE CRIME: CALLS FOR HELP/OUTSIDE':'Call for help (outdoors)',
+ 'INVESTIGATE/POSSIBLE CRIME: SUSP VEHICLE/OUTSIDE':'Suspicious vehicle','INVESTIGATE/POSSIBLE CRIME: SERIOUS/OTHER':'Possible serious crime',
+ 'INVESTIGATE/POSSIBLE CRIME: SERIOUS OTHER/LTD ACC HWY':'Possible serious crime (highway)',
+ 'INVESTIGATE/POSSIBLE CRIME: SUSP PERSON/OUTSIDE (PROWLER)':'Suspicious person / prowler','INVESTIGATE/POSSIBLE CRIME: SUSP PERSON/TRANSIT':'Suspicious person (subway)',
+ 'SEE COMPLAINANT: OTHER/INSIDE':'Take a report from caller (indoors)','SEE COMPLAINANT: OTHER/OUTSIDE':'Take a report from caller (outdoors)',
+ 'AMBULANCE CASE: EDP/INSIDE':'Mental-health crisis (indoors)','AMBULANCE CASE: EDP/OUTSIDE':'Mental-health crisis (outdoors)',
+ 'AMBULANCE CASE: SERIOUS/INSIDE':'Serious medical emergency (indoors)','AMBULANCE CASE: SERIOUS/OUTSIDE':'Serious medical emergency (outdoors)',
+ 'ALARMS: COMMERCIAL/BURGLARY':'Burglar alarm (business)','ALARMS: RESIDENTIAL/BURGLARY':'Burglar alarm (home)',
+ 'DISPUTE: FAMILY':'Family dispute','DISPUTE: INSIDE':'Dispute (indoors)','DISPUTE: OUTSIDE':'Dispute (outdoors)',
+ 'DISORDERLY: PERSON/TRANSIT':'Disorderly person (subway)','DISORDERLY: PERSON/INSIDE':'Disorderly person (indoors)','DISORDERLY: PERSON/OUTSIDE':'Disorderly person (outdoors)',
+ 'VEHICLE ACCIDENT: SPECIAL CONDITION':'Vehicle crash (other)','VEHICLE ACCIDENT: INJURY':'Vehicle crash with injury',
+ 'OTHER CRIMES (IN PROGRESS): HARASSMENT/OUTSIDE':'Harassment in progress (outdoors)'};
+const CALL_PREFIX=[['VISIBILITY PATROL','Patrol',true],['STATION INSPECTION','Subway station check',true],['TRAIN','Subway patrol',true],
+ ['AMBULANCE CASE','Medical'],['INVESTIGATE/POSSIBLE CRIME','Possible crime'],['SEE COMPLAINANT','Take a report'],['ALARMS','Alarm'],
+ ['DISPUTE','Dispute'],['DISORDERLY','Disorderly'],['VEHICLE ACCIDENT','Vehicle crash'],['OTHER CRIMES (IN PROGRESS)','Crime in progress'],['QUALITY OF LIFE','Quality-of-life']];
+const CALL_WORDS=[[/\bEDP\b/g,'mental-health crisis'],[/\bSUSP\b/g,'suspicious'],[/\/INSIDE\b/g,' (indoors)'],[/\/OUTSIDE\b/g,' (outdoors)'],[/\/TRANSIT\b/g,' (subway)'],[/\bLTD ACC HWY\b/g,'highway'],[/\//g,' / ']];
+function prettyCall(s){const u=String(s||'').toUpperCase().replace(/\s+/g,' ').trim();if(CALLMAP[u])return CALLMAP[u];
+ const pf=CALL_PREFIX.find(x=>u.startsWith(x[0]));let rest=u.slice(pf?pf[0].length:0).replace(/^[\s:\-]+/,'');
+ CALL_WORDS.forEach(([re,t])=>{rest=rest.replace(re,t);});rest=rest.replace(/\s+/g,' ').trim().toLowerCase();
+ const head=pf?pf[1]:'';let out=head&&rest?head+': '+rest:(head||rest||String(s||''));out=out.charAt(0).toUpperCase()+out.slice(1);
+ return out+(pf&&pf[2]?' *':'');}
+function callNote(labels,vals){const tot=vals.reduce((a,b)=>a+(+b||0),0),pi=labels.reduce((a,l,i)=>a+(/\*$/.test(l)?(+vals[i]||0):0),0);
+ return pi?`<div class="foot"><b>*</b> Police-initiated activity NYPD logs in the same system — not a call from the public. ${tot?Math.round(pi/tot*100):0}% of the activity shown here.</div>`:'';}
 const PIE=['#0B2E6B','#C9A227','#2E7D5B','#7C8DB5','#B23A2E','#2E4A7F','#A9B4CC','#5B8C5A','#D98C5F','#6B5B95','#8A6D12','#3A7CA5'];
 const PIE_SKIP=new Set(['DOES NOT APPLY','UNSPECIFIED','']);
 function cleanPie(rows,pf){const L=[],V=[];rows.forEach(r=>{const raw=String(r.t||'').trim();if(PIE_SKIP.has(raw.toUpperCase()))return;L.push(pf?pf(raw):raw);V.push(+r.n);});return {labels:L,vals:V};}
@@ -873,20 +903,39 @@ async function load911Year(){if(cache.n911)return cache.n911;
 async function render911(){const el=document.getElementById('n911Stats');el.innerHTML='<span class="loadnote">Loading 911 calls…</span>';drawLiveSeries('n911trend','n911Stats',await load911Year(),'911 calls','/1k',1000);}
 async function render911Monthly(){const el=document.getElementById('n911MoStats');if(el)el.innerHTML='<span class="loadnote">Loading…</span>';if(!cache.n911Mo)cache.n911Mo=await fetchJSON('n911_monthly.json')||await liveMonthlyPct([DS.cadH,DS.cadY],'create_date','nypd_pct_cd');monthlyBand('n911Mo','n911MoStats',cache.n911Mo,1000,'/1k');}
 async function render911Pie(){const el=document.getElementById('n911pieStats');el.innerHTML='<span class="loadnote">Loading…</span>';
- {const j=await fetchJSON('n911_types.json');if(j&&j.byPrecinct&&j.byPrecinct[String(P)]){const cp=cleanPie(j.byPrecinct[String(P)],prettyCall);drawPie('n911pie',cp.labels,cp.vals);document.getElementById('n911PieCap').textContent='911 Call Type — last 12 months, Precinct '+P;el.innerHTML='';return;}}
+ {const j=await fetchJSON('n911_types.json');if(j&&j.byPrecinct&&j.byPrecinct[String(P)]){const cp=cleanPie(j.byPrecinct[String(P)],prettyCall);drawPie('n911pie',cp.labels,cp.vals);document.getElementById('n911PieCap').textContent='What police were sent to — top types, last 12 months, Precinct '+P;el.innerHTML=callNote(cp.labels,cp.vals);return;}}
  const r=await soql(DS.cadH,'$select=typ_desc as t, count(1) as n&$where='+encodeURIComponent('nypd_pct_cd='+P+" AND create_date>'"+yr1Since()+"' AND typ_desc IS NOT NULL")+'&$group=typ_desc&$order=n desc&$limit=8')
    || await soql(DS.cadY,'$select=typ_desc as t, count(1) as n&$where='+encodeURIComponent('nypd_pct_cd='+P+" AND create_date>'"+yr1Since()+"' AND typ_desc IS NOT NULL")+'&$group=typ_desc&$order=n desc&$limit=8');
  if(!r||!r.length){el.innerHTML='<span class="loadnote">Couldn’t load 911 call types — works on the hosted site.</span>';return;}
- {const cp=cleanPie(r,prettyCall);drawPie('n911pie',cp.labels,cp.vals);}document.getElementById('n911PieCap').textContent='911 Call Type — last 12 months, Precinct '+P;el.innerHTML='';}
+ {const cp=cleanPie(r,prettyCall);drawPie('n911pie',cp.labels,cp.vals);el.innerHTML=callNote(cp.labels,cp.vals);}document.getElementById('n911PieCap').textContent='What police were sent to — top types, last 12 months, Precinct '+P;}
 
 function renderAll(){
  document.getElementById('subhead').innerHTML='';
  renderKpis();renderTrend();renderRank();renderDV();renderCCRB();renderMonthly();
- if(activeTab==='crime'){renderShootMonthly();renderArrestMonthly();}else if(activeTab==='traffic'){renderTrafficMonthly();renderTrafficPie();renderCite();renderCiteMonthly();}else if(activeTab==='t311'){render311Monthly();render311Wait();}else if(activeTab==='t911'){render911();render911Monthly();render911Pie();}
+ if(activeTab==='crime'){renderShootMonthly();renderArrestMonthly();}else if(activeTab==='traffic'){renderTrafficMonthly();renderTrafficPie();renderCite();renderCiteMonthly();}else if(activeTab==='t311'){render311Monthly();render311Wait();}else if(activeTab==='t911'){render911();render911Resp();render911Monthly();render911Pie();}
  if(activeTab==='crime'){renderShootings();renderArrests();}else if(activeTab==='traffic')renderTraffic();else if(activeTab==='t311')render311();
  document.getElementById('foot').innerHTML='Sources: NYPD Historical Crime Data by Precinct (CompStat), 2000–2025 · population from the 2020 Census + NYC Council ACS estimates (annual model) · NYPD Domestic Violence reports 2020–2025 · NYC CCRB 2000–2025. Rates per 100,000 residents; ranks among 76 residential precincts (Central Park excluded). The PPTX/XLSX buttons build a report for the selected precinct in your browser.<div style=\'margin-top:8px;font-weight:bold;color:var(--ink);font-size:13px\'>Created by Frank Fredericks</div>';
  if(GEO!=="precinct"){applyGeoMode();renderGeo();}
 }
+// ---- 911 response time (n911_resp.json, built by refresh_service.py) ----
+const RESP_CLS=[['critical','Critical (e.g. shots fired, robbery in progress)'],['serious','Serious'],['noncritical','Non-critical']];
+async function render911Resp(){const el=document.getElementById('respStats');if(!el)return;el.innerHTML='<span class="loadnote">Loading response times…</span>';
+ const j=await fetchJSON('n911_resp.json');
+ if(!j||!j.byPrecinct){el.innerHTML='<span class="loadnote">911 response-time feed loads after the scheduled refresh runs.</span>';if(charts.resp)charts.resp.destroy();return;}
+ const k=document.getElementById('respcls').value,col=liveColors();
+ const thru=String(j.through||''),ty=thru.slice(0,4),tm=+thru.slice(5,7);
+ const years=(j.years||[]).map(Number).filter(y=>y>=START).sort((a,b)=>a-b);
+ const get=(d,y)=>{const v=d&&d[String(y)]&&d[String(y)][k];return v&&v.n>=20?v.avg:null;}; // <20 calls: too few for a stable average
+ const pr=years.map(y=>get(j.byPrecinct[String(P)],y)),city=years.map(y=>get(j.city,y));
+ const q1=[],md=[],q3=[];years.forEach(y=>{const a=RES.map(q=>get(j.byPrecinct[String(q)],y)).filter(v=>v!=null).sort((x,z)=>x-z);q1.push(pctile(a,25));md.push(pctile(a,50));q3.push(pctile(a,75));});
+ const labels=years.map(y=>String(y)===ty&&tm<12?y+' (Jan–'+MONTHS3[tm-1]+')':String(y));
+ drawLine('resp',[{label:'Q1',data:q1,borderColor:'rgba(0,0,0,0)',backgroundColor:col.band,pointRadius:0,fill:false,order:5},{label:'Middle 50% of precincts',data:q3,borderColor:'rgba(0,0,0,0)',backgroundColor:col.band,pointRadius:0,fill:'-1',order:5},{label:'Precinct median',data:md,borderColor:col.med,borderDash:[2,3],borderWidth:1.5,pointRadius:0,fill:false,order:4},{label:'Citywide',data:city,borderColor:col.city,borderDash:[7,4],borderWidth:2.3,pointRadius:0,fill:false,order:3},{label:'Precinct '+P,data:pr,borderColor:col.focus,borderWidth:3.3,pointRadius:0,fill:false,order:1,tension:.12}],labels);
+ const ly=years[years.length-1],r=pr[pr.length-1],cr=city[city.length-1];
+ let faster=0,n=0;RES.forEach(q=>{const v=get(j.byPrecinct[String(q)],ly);if(v!=null){n++;if(r!=null&&v<r)faster++;}});
+ const other=RESP_CLS.filter(c=>c[0]!==k).map(c=>{const v=j.byPrecinct[String(P)]&&j.byPrecinct[String(P)][String(ly)]&&j.byPrecinct[String(P)][String(ly)][c[0]];return v?c[1].split(' (')[0].toLowerCase()+' '+f1(v.avg)+' min':null;}).filter(Boolean).join(' · ');
+ el.innerHTML=r==null?'<span class="loadnote">Too few calls in this category to report.</span>':`<div class="statline">${labels[labels.length-1]}: <b>${f1(r)}</b> min vs <b>${f1(cr)}</b> min city · <span class="pill">#${faster+1} fastest of ${n}</span> &nbsp;<span class="${r<=cr?'dn':'up'}">${sgn(pc(cr,r))}</span>${other?' &nbsp;·&nbsp; '+other:''}</div>`;
+ document.getElementById('respFoot').innerHTML=`Average minutes from when the job is entered into NYPD’s dispatch system to when the first officer arrives, for calls where an arrival was recorded. Time spent answering the 911 call before that isn’t included, so NYPD’s official “end-to-end” figures run longer. Precinct-years with fewer than 20 calls in a category are not shown. Source: NYPD Calls for Service — released quarterly, data through <b>${esc(MONTHS3[tm-1]||'')} ${esc(ty)}</b> <span class="flag">▲ quarterly</span>.`;}
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='respcls')render911Resp();});
 // ===== Geography layer (any-boundary views; data precomputed by refresh_geo.py) =====
 const GEO_LABEL={precinct:'Police Precinct',cb:'Community Board',council:'City Council District',assembly:'State Assembly District',senate:'State Senate District',congress:'US Congressional District',zcta:'ZIP (MODZCTA)',nta:'Neighborhood (NTA)'};
 const GEO_PARTIAL={senate:'Some State Senate districts extend outside NYC; rates use the NYC portion only.',congress:'Some congressional districts extend outside NYC; rates use the NYC portion only.'};
