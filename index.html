@@ -68,6 +68,30 @@ select{min-width:140px}
 @media(min-width:820px){.row.two{grid-template-columns:1fr 1fr}}
 .chartbox{position:relative;width:100%;height:340px}
 .chartbox.sm{height:260px}
+.map{position:relative;z-index:0;isolation:isolate;height:440px;border-radius:10px;border:1px solid var(--line);background:var(--cardalt)}
+@media(max-width:700px){.map{height:340px}}
+.leaflet-container{font-family:inherit;background:var(--cardalt)}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip,.leaflet-tooltip{background:var(--card);color:var(--ink);border-color:var(--line)}
+.leaflet-popup-content{font-size:13px;line-height:1.45;margin:10px 12px}
+.leaflet-control-attribution{font-size:10px}
+:root[data-theme="dark"] .leaflet-control-attribution{background:rgba(17,27,48,.8);color:#9AA6BE}
+:root[data-theme="dark"] .leaflet-control-attribution a{color:#9FC0FF}
+.maplegend{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:12px;font-weight:bold;color:var(--mute);margin-top:8px}
+.maplegend .sw{display:inline-block;width:18px;height:12px;border-radius:3px;vertical-align:middle;margin-right:4px;border:1px solid var(--line)}
+.maplegend .dot{display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:middle;margin-right:4px;border:2px solid var(--card);box-shadow:0 0 0 1px var(--line)}
+.chk{cursor:pointer}.chk input{margin:0 2px 0 0;accent-color:var(--gold)}
+.chartbox.xs{height:170px;margin-top:10px}
+.heat{overflow-x:auto}
+.heat table{border-collapse:separate;border-spacing:2px;width:100%;min-width:420px;font-size:10.5px;table-layout:fixed}
+.heat td,.heat th{padding:0;height:17px;text-align:center;color:var(--mute);font-weight:bold;background:none;border:none}
+.heat th.r{width:34px;text-align:left}
+.heat td.c{border-radius:3px}
+.heat tbody tr:nth-child(even){background:none}
+.hxlist{max-height:430px;overflow-y:auto;font-size:13px}
+.hxlist ol{list-style:none;margin:0;padding:0}
+.hxlist li{padding:7px 2px;border-bottom:1px solid var(--line);line-height:1.45}
+.hxlist .m{color:var(--mute);font-size:12px}
+.pill.sh{background:#B23A2E;margin-left:4px;font-size:11px;padding:1px 8px}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
 .tag{display:inline-flex;gap:6px;align-items:center;font-size:12px;font-weight:bold;color:var(--mute)}
 .flag{color:var(--bad);font-weight:bold}
@@ -169,6 +193,7 @@ select,button.btn,.themebtn,.ctl label,.tag{font-size:13px}
   <div id="geoview" hidden>
    <div id="geo-sub" class="foot" style="margin:0 0 12px;font-weight:bold"></div>
    <div id="geo-note" class="card" hidden></div>
+   <div id="geo-crime" hidden><div id="hxSlotG"></div></div>
    <div id="geo-traffic" hidden>
     <div class="card">
      <h2>Motor-vehicle crashes by area</h2>
@@ -178,6 +203,7 @@ select,button.btn,.themebtn,.ctl label,.tag{font-size:13px}
      <div id="gTrafficStats" style="margin-top:10px"></div>
     </div>
     <div class="card"><h2>Last 12 months</h2><div class="cap">Same measure, monthly · area vs citywide · middle-50% band</div><div class="chartbox sm"><canvas id="gTrafficMo"></canvas></div><div id="gTrafficMoStats" style="margin-top:10px"></div></div>
+    <div id="cxSlotG"></div>
     <div class="card"><div class="foot" id="gTrafficFoot"></div><div class="foot" style="margin-top:6px">Traffic citations and contributing-factor breakdowns are still precinct-only.</div></div>
    </div>
   </div>
@@ -231,7 +257,22 @@ select,button.btn,.themebtn,.ctl label,.tag{font-size:13px}
   </div>
  </div>
 
-  <div class="row two">
+  <div id="hxSlotP"><div id="homx">
+   <div class="card">
+    <h2>Homicides <span class="tag" style="margin-left:6px">Official NYPD data</span> <span class="flag" id="hxFlag">▲ quarterly</span></h2>
+    <div class="cap" id="hxCap">Loading…</div>
+    <div class="toolbar"><label class="tag" for="hxPer">Period</label><select id="hxPer"></select></div>
+    <div id="hxStats" style="margin-bottom:10px"></div>
+    <div class="map" id="hxMap" role="region" aria-label="Map of homicides"></div>
+    <div class="maplegend" id="hxLegend"></div>
+   </div>
+   <div class="row two">
+    <div class="card"><h2>Homicides over time</h2><div class="cap" id="hxTrendCap"></div><div class="chartbox sm"><canvas id="hxTrend"></canvas></div><div id="hxTrendStats" style="margin-top:10px"></div></div>
+    <div class="card"><h2>Incident list</h2><div class="cap" id="hxListCap"></div><div id="hxList" class="hxlist"></div></div>
+   </div>
+   <div class="card"><div class="foot" id="hxFoot"></div></div>
+  </div></div>
+   <div class="row two">
    <div class="card">
     <h2>Shootings <span class="help" data-m="__Shootings">?</span></h2>
     <div class="cap">Shooting incidents per 100,000 residents (NYPD, 2006–present)</div>
@@ -259,6 +300,28 @@ select,button.btn,.themebtn,.ctl label,.tag{font-size:13px}
     <div id="trafficStats" style="margin-top:10px"><span class="loadnote">Loads live from NYC Open Data on the hosted site.</span></div>
     <div class="foot">Source: NYC Vision Zero / Motor Vehicle Collisions. Not precinct-tagged, so crashes are area-weighted from ZIP codes to precincts.</div>
    </div>
+   <div id="cxSlotP"><div id="crashx">
+    <div class="card">
+     <h2>Crash map</h2>
+     <div class="cap" id="cxMapCap">Loading…</div>
+     <div class="toolbar"><label class="tag" for="cxShade">Shade areas by</label><select id="cxShade"><option value="crashes">Crashes</option><option value="inj">People injured</option><option value="kill">People killed</option><option value="ped">Pedestrians injured or killed</option><option value="cyc">Cyclists injured or killed</option></select>
+      <label class="tag chk"><input type="checkbox" id="cxFatal" checked> Fatal crashes (last 12 months)</label>
+      <label class="tag chk"><input type="checkbox" id="cxInj"> Injury crashes (last 30 days)</label></div>
+     <div class="map" id="cxMap" role="region" aria-label="Map of crashes by area"></div>
+     <div class="maplegend" id="cxLegend"></div>
+     <div class="foot" id="cxMapFoot"></div>
+    </div>
+    <div class="row two">
+     <div class="card"><h2>People injured, by mode</h2><div class="cap" id="cxInjCap"></div><div class="chartbox sm"><canvas id="cxInjMode"></canvas></div><div id="cxInjStats" style="margin-top:10px"></div></div>
+     <div class="card"><h2>People killed, by mode</h2><div class="cap" id="cxKillCap"></div><div class="chartbox sm"><canvas id="cxKillMode"></canvas></div><div id="cxKillStats" style="margin-top:10px"></div></div>
+    </div>
+    <div class="card"><h2>Serious injuries and deaths <span class="flag">▲ DOT SIRTA · quarterly</span></h2><div class="cap" id="sirCap"></div><div class="chartbox sm"><canvas id="sirChart"></canvas></div><div id="sirStats" style="margin-top:10px"></div><div class="foot" id="sirFoot"></div></div>
+    <div class="row two">
+     <div class="card"><h2>Vehicles involved</h2><div class="cap" id="cxVehCap"></div><div class="chartbox sm"><canvas id="cxVeh"></canvas></div><div id="cxVehStats" style="margin-top:10px"></div></div>
+     <div class="card"><h2>When crashes happen</h2><div class="cap" id="cxHdCap"></div><div id="cxHeat" class="heat"></div><div id="cxHdStats" style="margin-top:8px"></div><div class="chartbox xs"><canvas id="cxMoy"></canvas></div><div id="cxMoyStats" style="margin-top:6px"></div></div>
+    </div>
+    <div class="card"><div class="foot" id="cxFoot"></div></div>
+   </div></div>
    <div class="row two">
     <div class="card"><h2>Crashes — last 12 months</h2><div class="cap">Per 100,000 residents · precinct vs citywide · middle-50% band</div><div class="chartbox sm"><canvas id="trafficMo"></canvas></div><div id="trafficMoStats" style="margin-top:10px"></div></div>
     <div class="card"><h2>Crash contributing factors</h2><div class="cap" id="trafficPieCap">Top factors in the last 12 months</div><div class="chartbox sm"><canvas id="trafficPie"></canvas></div><div id="trafficPieStats" style="margin-top:10px"></div></div>
@@ -1058,6 +1121,235 @@ async function renderGeo(){if(GEO==='precinct'||!GIDX)return;
  document.getElementById('gTrafficFoot').innerHTML=`Source: ${esc(j.source||'NYPD Motor Vehicle Collisions')}, refreshed ${esc(gen)}. Each crash is assigned to an area by its reported location. Crashes without a usable location can’t be assigned and are left out of both the area and the citywide lines, so the two stay comparable: <b>${f1(um(ly))}%</b> of crashes in ${esc(ly)} (${f1(um(yrs[0]))}% in ${esc(yrs[0])}), so true totals run that much higher. Population: 2020 Census blocks.${GEO_PARTIAL[GEO]?' '+GEO_PARTIAL[GEO]:''} ${esc(curY)} is partial and excluded from the yearly chart; the current month is excluded from the monthly chart.`;
  }finally{UNIT=saveU;}}
 document.getElementById('gcm').addEventListener('change',e=>{GCM=e.target.value;renderGeo();});
+// ===== Crash detail, maps and homicide feed (precomputed feeds; nothing heavy runs in the browser) =====
+const GEO_FILE={precinct:'precincts',cb:'community_districts',council:'council',assembly:'assembly',senate:'senate',congress:'congress',zcta:'modzcta',nta:'nta'};
+const MODES=[['ped','Pedestrians'],['cyc','Cyclists'],['mot','Motorists & passengers']];
+const DOW=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+let XIDX=null,XPOP=null,XSEQ=0,xQueued=false;
+function isDarkUI(){const t=document.documentElement.getAttribute('data-theme');return t?t==='dark':matchMedia('(prefers-color-scheme:dark)').matches;}
+function modeCols(){return isDarkUI()?['#338ced','#e76624','#00a888']:['#257de0','#f47230','#00b894'];} // validated 3-slot categorical
+function seqRamp(){return isDarkUI()?['#1c2a49','#284680','#3d68b8','#6d95e0','#b9cffb']:['#e6ecf7','#b8c8e6','#7c9bd2','#3f64a9','#0b2e6b'];}
+function curGeo(){return GEO==='precinct'?['precinct',String(P)]:[GEO,String(AREA)];}
+function xLabel(g,a){if(g==='precinct')return 'Precinct '+a;const L=((XIDX||{})[g]||{}).areas||[];const o=L.find(x=>x.id===String(a));return o?o.label:String(a);}
+function xPop(g,a){return ((XPOP||{})[g]||{})[String(a)]||0;}
+function xPopTot(){return (XPOP&&XPOP._meta&&XPOP._meta.nyc_total)||8804190;}
+function xResIds(g){const p=(XPOP||{})[g]||{};return Object.keys(p).filter(id=>p[id]>=GEO_MINPOP);}
+function ntaName(id){const L=((XIDX||{}).nta||{}).areas||[];const o=L.find(x=>x.id===id);return o?o.label:'';}
+function fmtDate(d){const t=new Date(d+'T12:00:00');return t.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});}
+function fmtTime(t){if(!t)return '';const [h,m]=t.split(':').map(Number);return ((h%12)||12)+':'+String(m).padStart(2,'0')+(h<12?' AM':' PM');}
+function hrLabel(h){return ((h%12)||12)+(h<12?' AM':' PM');}
+function sumAreas(by,k,f){let c=0;for(const id in by){const v=(by[id]||{})[k];if(v)c+=v[f]||0;}return c;}
+function setHTML(id,h){const el=document.getElementById(id);if(el)el.innerHTML=h;}
+function setTxt(id,t){const el=document.getElementById(id);if(el)el.textContent=t;}
+function killChart(id){if(charts[id]){charts[id].destroy();delete charts[id];}}
+function drawBars(id,labels,ds,o){o=o||{};killChart(id);const ink=css('--ink'),mute=css('--mute'),line=css('--line'),ax=o.horiz?'x':'y';
+ charts[id]=new Chart(document.getElementById(id),{type:'bar',data:{labels,datasets:ds},options:{responsive:true,maintainAspectRatio:false,indexAxis:o.horiz?'y':'x',
+  interaction:{mode:'index',intersect:false},
+  plugins:{legend:{display:ds.length>1,labels:{color:ink,font:{weight:'bold',size:11},boxWidth:14}},
+   tooltip:{callbacks:{label:c=>c.dataset.label+': '+(o.fmt?o.fmt(c.parsed[ax]):Math.round(c.parsed[ax]).toLocaleString())}}},
+  scales:{x:{stacked:!!o.stack,beginAtZero:true,ticks:{color:mute,font:{weight:'bold'}},grid:{display:!!o.horiz,color:line}},
+   y:{stacked:!!o.stack,beginAtZero:true,ticks:{color:mute,font:{weight:'bold'},precision:0},grid:{display:!o.horiz,color:line}}}}});}
+
+// ---- placement: same sections serve precinct mode and any-geography mode ----
+function placeExtras(){const on=GEO!=='precinct';
+ const cx=document.getElementById('crashx'),hx=document.getElementById('homx');
+ const cs=document.getElementById(on?'cxSlotG':'cxSlotP'),hs=document.getElementById(on?'hxSlotG':'hxSlotP');
+ if(cx&&cs&&cx.parentNode!==cs)cs.appendChild(cx);if(hx&&hs&&hx.parentNode!==hs)hs.appendChild(hx);
+ const gc=document.getElementById('geo-crime');if(gc)gc.hidden=!(on&&activeTab==='crime');}
+function queueExtras(){if(xQueued)return;xQueued=true;setTimeout(()=>{xQueued=false;renderExtras();},0);}
+async function renderExtras(){placeExtras();
+ if(!XIDX){const [ix,pop]=await Promise.all([fetchJSON('boundaries/index.json'),fetchJSON('boundaries/population.json')]);XIDX=ix;XPOP=pop;}
+ if(!XIDX||!XPOP){['cxMapCap','hxCap'].forEach(id=>setHTML(id,'<span class="loadnote">Loads after the scheduled data refresh runs.</span>'));return;}
+ if(GEO!=='precinct'&&activeTab==='crime'){const n=document.getElementById('geo-note');if(n&&!n.querySelector('.hxn'))n.insertAdjacentHTML('beforeend','<div class="cap hxn" style="margin:8px 0 0">Homicides (below) are mapped to every geography.</div>');}
+ const seq=++XSEQ;
+ if(activeTab==='traffic')renderCrashX(seq);else if(activeTab==='crime')renderHom(seq);}
+
+// ---- Leaflet (loaded on first use from cdnjs; dashboard works without it) ----
+function loadLeaflet(){if(window.L)return Promise.resolve(true);if(loadLeaflet.p)return loadLeaflet.p;
+ loadLeaflet.p=new Promise(res=>{const l=document.createElement('link');l.rel='stylesheet';l.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css';document.head.appendChild(l);
+  const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js';s.onload=()=>res(true);s.onerror=()=>{loadLeaflet.p=null;res(false);};document.head.appendChild(s);});
+ return loadLeaflet.p;}
+const LMAP={};
+function getMap(id){let m=LMAP[id];if(m)return m;
+ const map=L.map(id,{preferCanvas:true,scrollWheelZoom:false,zoomSnap:.25,attributionControl:true}).setView([40.705,-73.95],10);
+ m=LMAP[id]={map,tiles:null,dark:null,shade:null,pts:L.layerGroup().addTo(map),fitKey:''};
+ map.on('focus',()=>map.scrollWheelZoom.enable());map.on('blur',()=>map.scrollWheelZoom.disable());return m;}
+function setTiles(m){const d=isDarkUI();if(m.tiles&&m.dark===d)return;if(m.tiles)m.map.removeLayer(m.tiles);
+ m.tiles=L.tileLayer('https://{s}.basemaps.cartocdn.com/'+(d?'dark_all':'light_all')+'/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:19,
+  attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'}).addTo(m.map);m.dark=d;}
+async function prepMap(id,capId){if(!(await loadLeaflet())){setHTML(capId,'<span class="loadnote">The map library couldn’t load (offline or blocked). Charts below still work.</span>');return null;}
+ const m=getMap(id);setTiles(m);m.map.invalidateSize();return m;}
+// choropleth or plain outlines; clicking an area selects it for the whole dashboard
+function drawAreas(m,g,gj,selId,valOf,fmtv){const S=seqRamp(),dark=isDarkUI();
+ const vals=valOf?gj.features.map(f=>valOf(f.properties.id)).filter(v=>v!=null).sort((a,b)=>a-b):[];
+ const br=vals.length?[20,40,60,80].map(p=>pctile(vals,p)):[];
+ const fill=v=>S[br.filter(b=>v>b).length];
+ if(m.shade)m.map.removeLayer(m.shade);
+ m.shade=L.geoJSON(gj,{style:f=>{const id=f.properties.id,sel=id===String(selId),v=valOf?valOf(id):null;
+   return {color:sel?css('--gold'):(dark?'#6b7a9c':'#8a95aa'),weight:sel?3.5:.8,opacity:1,fillColor:v!=null?fill(v):(dark?'#273150':'#cfd6e3'),fillOpacity:valOf?(v!=null?.62:.35):(sel?.12:0)};},
+  onEachFeature:(f,l)=>{const id=f.properties.id,v=valOf?valOf(id):null;
+   l.bindTooltip('<b>'+esc(f.properties.label||id)+'</b>'+(valOf?'<br>'+(v==null?'Non-residential — no per-capita rate':fmtv(v)):'')+'<br><span style="opacity:.75">Click to select</span>',{sticky:true});
+   l.on('click',()=>pickArea(g,id));}}).addTo(m.map);
+ let sl=null;m.shade.eachLayer(l=>{if(l.feature.properties.id===String(selId))sl=l;});
+ if(sl){sl.bringToFront();if(m.fitKey!==g+'|'+selId){m.map.fitBounds(sl.getBounds(),{padding:[24,24],maxZoom:14});m.fitKey=g+'|'+selId;}}
+ m.pts.eachLayer(l=>l.bringToFront&&l.bringToFront());
+ return {br,S};}
+function pickArea(g,id){if(g==='precinct'){if(!RES.includes(+id))return;psel.value=id;psel.dispatchEvent(new Event('change'));}
+ else{if(![...asel.options].some(o=>o.value===String(id)))return;asel.value=id;asel.dispatchEvent(new Event('change'));}}
+function legendRamp(r,fmtv,extra){if(!r||!r.br.length)return extra||'';const b=r.br;
+ const lab=i=>i===0?'≤ '+fmtv(b[0]):i===4?'> '+fmtv(b[3]):fmtv(b[i-1])+'–'+fmtv(b[i]);
+ return r.S.map((c,i)=>`<span><span class="sw" style="background:${c}"></span>${lab(i)}</span>`).join('')+'<span><span class="sw" style="background:transparent;border:2px solid '+css('--gold')+'"></span>Selected area</span>'+(extra||'');}
+
+// ---- Traffic: crash detail ----
+const SHADE={crashes:['Crashes',r=>r.crashes||0],inj:['People injured',r=>r.inj||0],kill:['People killed',r=>r.kill||0],
+ ped:['Pedestrians injured or killed',r=>(r.ped_inj||0)+(r.ped_kill||0)],cyc:['Cyclists injured or killed',r=>(r.cyc_inj||0)+(r.cyc_kill||0)]};
+async function renderCrashX(seq){const [g,a]=curGeo(),lab=xLabel(g,a),pop=xPop(g,a),low=pop<GEO_MINPOP;
+ const [col,cx,sir]=await Promise.all([fetchJSON('feeds/collisions__'+g+'.json'),fetchJSON('feeds/crashx__'+g+'.json'),fetchJSON('feeds/sirta__'+g+'.json')]);
+ if(seq!==XSEQ)return;
+ try{renderModes(col,g,a,lab,pop,low);}catch(e){console.error(e);}
+ try{renderVeh(cx,a,lab);}catch(e){console.error(e);}
+ try{renderHeat(cx,a,lab);}catch(e){console.error(e);}
+ try{renderSirta(sir,g,a,lab,pop,low);}catch(e){console.error(e);}
+ const fw=cx&&cx.window?fmtMonth(cx.window[0])+' – '+fmtMonth(cx.window[1]):'';
+ setHTML('cxFoot',`Source: NYPD Motor Vehicle Collisions (h9gi-nx95), refreshed nightly; crashes are placed in an area by their reported location${col?' ('+col.unmapped_pct+'% have no usable location and are counted citywide only)':''}. Vehicle mix and timing cover the last 12 complete months${fw?' ('+esc(fw)+')':''}. Per-capita rates use 2020 Census population. Serious injuries come from a separate NYC DOT dataset, updated quarterly, and are never mixed into the nightly NYPD series.`);
+ await renderCrashMap(col,g,a,seq);}
+
+function lastFullYear(j){const gen=String(j.generated||''),cy=gen.slice(0,4);return Object.keys(j.city).filter(k=>k.length===4&&k<cy).sort().pop();}
+function renderModes(j,g,a,lab,pop,low){
+ if(!j||!j.byArea){['cxInjStats','cxKillStats'].forEach(id=>setHTML(id,'<span class="loadnote">Crash data loads after the scheduled refresh runs.</span>'));killChart('cxInjMode');killChart('cxKillMode');return;}
+ const cy=String(j.generated||'').slice(0,4),yrs=Object.keys(j.city).filter(k=>k.length===4&&+k>=Math.max(START,2013)).sort(),ly=lastFullYear(j);
+ const lbl=yrs.map(y=>y===cy?y+' (YTD)':y),C=modeCols(),ar=j.byArea[a]||{},tp=xPopTot();
+ [['inj','cxInjMode','cxInjStats','cxInjCap','injured'],['kill','cxKillMode','cxKillStats','cxKillCap','killed']].forEach(([k,cid,sid,capid,word])=>{
+  drawBars(cid,lbl,MODES.map(([m,ml],i)=>({label:ml,data:yrs.map(y=>((ar[y]||{})[m+'_'+k])||0),backgroundColor:C[i],borderColor:css('--card'),borderWidth:{top:2},borderSkipped:false,borderRadius:2})),{stack:true});
+  setTxt(capid,'People '+word+' each year — '+lab+' · stacked by who was hurt · '+yrs[0]+'–'+cy+' (YTD)');
+  if(!ly){setHTML(sid,'');return;}
+  const parts=MODES.map(([m,ml])=>{const n=((ar[ly]||{})[m+'_'+k])||0,cn=sumAreas(j.byArea,ly,m+'_'+k);
+   return low?`${ml.split(' ')[0].toLowerCase()} <b>${n.toLocaleString()}</b>`:`${ml.split(' ')[0].toLowerCase()} <b>${f1(n/pop*1e5)}</b> (city ${f1(cn/tp*1e5)})`;});
+  const tot=MODES.reduce((s,[m])=>s+(((ar[ly]||{})[m+'_'+k])||0),0);
+  setHTML(sid,`<div class="statline">${ly}: <b>${tot.toLocaleString()}</b> ${word}${low?'':' · per 100k residents:'} ${parts.join(' · ')}</div>`);});}
+
+function renderVeh(j,a,lab){
+ if(!j||!j.byArea){setHTML('cxVehStats','<span class="loadnote">Loads after the scheduled refresh runs.</span>');killChart('cxVeh');return;}
+ const ar=j.byArea[a]||{n:0,vt:{}},c=j.city,cats=(j.veh_cats||[]).filter(k=>k!=='Other / unknown'&&k!=='Car / SUV');
+ const sh=(o,k)=>o.n?(o.vt[k]||0)/o.n*100:0;cats.sort((x,y)=>sh(ar,y)-sh(ar,x));
+ drawBars('cxVeh',cats,[{label:lab,data:cats.map(k=>sh(ar,k)),backgroundColor:css('--focus'),borderRadius:3,barPercentage:.8},{label:'Citywide',data:cats.map(k=>sh(c,k)),backgroundColor:css('--steel')+'66',borderRadius:3,barPercentage:.8}],{horiz:true,fmt:v=>f1(v)+'% of crashes'});
+ setTxt('cxVehCap','Share of crashes involving at least one vehicle of each type (cars/SUVs, in most crashes, listed below the chart) · '+fmtMonth(j.window[0])+' – '+fmtMonth(j.window[1]));
+ const top=cats.map(k=>[k,sh(ar,k)-sh(c,k)]).sort((x,y)=>Math.abs(y[1])-Math.abs(x[1]))[0];
+ setHTML('cxVehStats',ar.n<30?`<span class="loadnote">Only ${ar.n} crashes in this area — shares are unreliable.</span>`:`<div class="statline"><b>${ar.n.toLocaleString()}</b> crashes · a car or SUV was involved in <b>${f1(sh(ar,'Car / SUV'))}%</b> (city ${f1(sh(c,'Car / SUV'))}%)${top?` · biggest difference from the city: <b>${esc(top[0].toLowerCase())}</b> ${f1(sh(ar,top[0]))}% vs ${f1(sh(c,top[0]))}%`:''}</div><div class="foot">A crash with several vehicle types counts once in each, so shares add up to more than 100%.</div>`);}
+
+function renderHeat(j,a,lab){const el=document.getElementById('cxHeat');if(!el)return;
+ if(!j||!j.byArea){el.innerHTML='';setHTML('cxHdStats','<span class="loadnote">Loads after the scheduled refresh runs.</span>');killChart('cxMoy');return;}
+ const ar=j.byArea[a]||{n:0,hd:new Array(168).fill(0),moy:new Array(12).fill(0)},hd=ar.hd,mx=Math.max(1,...hd),S=seqRamp(),ink=css('--ink');
+ const cls=v=>v===0?-1:Math.min(4,Math.floor(v/mx*5-1e-9));
+ let h='<table aria-label="Crashes by hour and weekday"><thead><tr><th class="r"></th>'+[...Array(24)].map((_,i)=>'<th>'+(i%3===0?hrLabel(i).replace(' ',''):'')+'</th>').join('')+'</tr></thead><tbody>';
+ DOW.forEach((d,di)=>{h+='<tr><th class="r">'+d+'</th>';for(let hr=0;hr<24;hr++){const v=hd[di*24+hr],k=cls(v);
+  h+=`<td class="c" style="background:${k<0?'transparent':S[k]};${k<0?'box-shadow:inset 0 0 0 1px '+css('--line'):''}" title="${d} ${hrLabel(hr)}–${hrLabel((hr+1)%24)}: ${v} crash${v===1?'':'es'}"></td>`;}h+='</tr>';});
+ el.innerHTML=h+'</tbody></table><div class="maplegend">'+['Fewest','','','','Most'].map((t,i)=>`<span><span class="sw" style="background:${S[i]}"></span>${t}</span>`).join('')+'</div>';
+ setTxt('cxHdCap','Crashes by hour and day of week — '+lab+' · '+fmtMonth(j.window[0])+' – '+fmtMonth(j.window[1])+' · hover a cell for the count');
+ let bi=0;hd.forEach((v,i)=>{if(v>hd[bi])bi=i;});
+ const night=o=>{let n=0,t=0;for(let i=0;i<168;i++){const hr=i%24;t+=o.hd[i];if(hr>=22||hr<6)n+=o.hd[i];}return t?n/t*100:0;};
+ setHTML('cxHdStats',ar.n<30?`<span class="loadnote">Only ${ar.n} crashes — too few for a reliable pattern.</span>`:`<div class="statline">Busiest hour: <b>${DOW[Math.floor(bi/24)]} ${hrLabel(bi%24)}</b> · overnight (10 PM–6 AM): <b>${f1(night(ar))}%</b> of crashes vs ${f1(night(j.city))}% city</div>`);
+ const yrs=j.moy_years||[],ny=yrs.length||1,mv=ar.moy.map(v=>v/ny);
+ drawBars('cxMoy',MONTHS3,[{label:'Average crashes per month ('+yrs[0]+'–'+yrs[yrs.length-1]+')',data:mv,backgroundColor:css('--focus'),borderRadius:3}],{fmt:v=>f1(v)+' crashes'});
+ const hi=mv.indexOf(Math.max(...mv)),lo=mv.indexOf(Math.min(...mv));
+ setHTML('cxMoyStats',`<div class="foot">Average crashes in each calendar month, ${yrs[0]}–${yrs[yrs.length-1]}: most in <b>${MONTHS3[hi]}</b>, fewest in <b>${MONTHS3[lo]}</b>. The midnight hour is probably inflated: some reports are logged with a time of 12:00 AM when the actual time is unknown.</div>`);}
+
+function renderSirta(j,g,a,lab,pop,low){
+ if(!j||!j.byArea){setHTML('sirStats','<span class="loadnote">Serious-injury data loads after the scheduled refresh runs.</span>');killChart('sirChart');setHTML('sirFoot','');return;}
+ const thru=String(j.data_through||''),ty=thru.slice(0,4),tm=+thru.slice(5,7),yrs=Object.keys(j.city).filter(k=>k.length===4).sort(),tp=xPopTot(),ids=xResIds(g);
+ const part=y=>y===ty&&tm<12,lbl=yrs.map(y=>part(y)?y+' (Jan–'+MONTHS3[tm-1]+', annualized)':y);
+ const ksi=(r,y)=>r?((r.severe||0)+(r.fatal||0))*(y&&part(y)?12/tm:1):0,ar=j.byArea[a]||{};
+ const rate=(id,y)=>{const p=xPop(g,id);return p?ksi((j.byArea[id]||{})[y],y)/p*1e5:0;};
+ const cityR=y=>{let c=0;for(const id in j.byArea)c+=ksi(j.byArea[id][y],y);return c/tp*1e5;};
+ killChart('sirChart');
+ const ink=css('--ink'),mute=css('--mute'),line=css('--line');
+ const ds=low?[{type:'bar',label:lab+' (people)',data:yrs.map(y=>Math.round(ksi(ar[y],y))),backgroundColor:css('--focus'),borderRadius:3}]
+  :[{type:'bar',label:lab,data:yrs.map(y=>rate(a,y)),backgroundColor:css('--focus'),borderRadius:3,order:2},{type:'line',label:'Citywide',data:yrs.map(cityR),borderColor:css('--steel'),borderDash:[7,4],borderWidth:2.3,pointRadius:3,pointBackgroundColor:css('--steel'),order:1}];
+ charts.sirChart=new Chart(document.getElementById('sirChart'),{data:{labels:lbl,datasets:ds},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+  plugins:{legend:{display:ds.length>1,labels:{color:ink,font:{weight:'bold',size:11},boxWidth:14}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+(low?c.parsed.y:f1(c.parsed.y)+' per 100k')}}},
+  scales:{x:{ticks:{color:mute,font:{weight:'bold'}},grid:{display:false}},y:{beginAtZero:true,ticks:{color:mute,font:{weight:'bold'}},grid:{color:line}}}}});
+ setTxt('sirCap','People seriously injured or killed in crashes'+(low?' (counts)':' per 100,000 residents')+' — '+lab+' vs citywide');
+ const ly=yrs.filter(y=>y<ty).pop()||yrs[yrs.length-1],r=ar[ly]||{};
+ let rank='';if(!low){let h=0;ids.forEach(id=>{if(rate(id,ly)>rate(a,ly))h++;});rank=` · <span class="pill">#${h+1} of ${ids.length}</span>`;}
+ setHTML('sirStats',`<div class="statline">${ly}: <b>${(r.severe||0).toLocaleString()}</b> seriously injured · <b>${(r.fatal||0).toLocaleString()}</b> killed${low?'':` · <b>${f1(rate(a,ly))}</b> per 100k vs <b>${f1(cityR(ly))}</b> city`}${rank}</div>`);
+ setHTML('sirFoot',`Source: NYC DOT Serious Injury Response, Tracking &amp; Analysis Program (SIRTA, xeqp-qz8h) — crashes DOT reviewed because someone was severely injured or killed. The latest, partial year is scaled up to a full-year pace (annualized) so it compares with complete years. Published quarterly; data through <b>${esc(fmtDate(thru))}</b> <span class="flag">▲ quarterly</span>. Not comparable one-to-one with the nightly NYPD crash counts above (different definitions and review process).${j.outside_pct?' '+f1(j.outside_pct)+'% of these crashes (mostly on highways) fall outside every area of this type and count only in the citywide line.':''}`);}
+
+async function renderCrashMap(col,g,a,seq){
+ if(!col||!col.byArea){setHTML('cxMapCap','<span class="loadnote">Map loads after the scheduled data refresh runs.</span>');return;}
+ const [gj,pts]=await Promise.all([fetchJSON('boundaries/web/'+GEO_FILE[g]+'.geojson'),fetchJSON('feeds/crash_points.json')]);
+ const m=await prepMap('cxMap','cxMapCap');if(!m||seq!==XSEQ||!gj)return;
+ const k=document.getElementById('cxShade').value,[nm,fn]=SHADE[k],ly=lastFullYear(col),tp=xPopTot();
+ const valOf=id=>{const p=xPop(g,id);if(p<GEO_MINPOP)return null;return fn((col.byArea[id]||{})[ly]||{})/p*1e5;};
+ const cityV=fn(Object.keys(col.byArea).reduce((o,id)=>{const r=col.byArea[id][ly]||{};for(const f in r)o[f]=(o[f]||0)+r[f];return o;},{}))/tp*1e5;
+ m.pts.clearLayers();const dark=isDarkUI(),ring=css('--card');
+ const who=w=>[...(w||'')].map(c=>({P:'pedestrian',C:'cyclist',M:'motorist/passenger'})[c]).join(', ');
+ const showF=document.getElementById('cxFatal').checked,showI=document.getElementById('cxInj').checked;let nF=0,nI=0;
+ if(pts){if(showI)pts.injury.pts.forEach(p=>{nI++;L.circleMarker([p[0],p[1]],{radius:3.2,weight:1,color:ring,fillColor:dark?'#e76624':'#f47230',fillOpacity:.75}).bindPopup(`<b>${esc(fmtDate(p[2]))}</b> ${esc(fmtTime(p[3]))}<br>${p[5]} injured${p[6]?' — '+esc(who(p[6])):''}`).addTo(m.pts);});
+  if(showF)pts.fatal.pts.forEach(p=>{nF++;L.circleMarker([p[0],p[1]],{radius:6,weight:2,color:ring,fillColor:dark?'#eb6263':'#c62828',fillOpacity:.95}).bindPopup(`<b>Fatal crash</b><br>${esc(fmtDate(p[2]))} ${esc(fmtTime(p[3]))}<br>${p[4]} killed${p[5]?', '+p[5]+' injured':''}${p[6]?' — '+esc(who(p[6])):''}`).addTo(m.pts);});}
+ const r=drawAreas(m,g,gj,a,valOf,v=>f1(v)+' per 100k');
+ setHTML('cxMapCap',`${esc(nm)} per 100,000 residents in ${ly}, by ${esc(GEO_LABEL[g].toLowerCase())} · citywide ${f1(cityV)} · click an area to select it`);
+ const ptLeg=(showF?`<span><span class="dot" style="background:${dark?'#eb6263':'#c62828'}"></span>Fatal crash (${nF})</span>`:'')+(showI?`<span><span class="dot" style="background:${dark?'#e76624':'#f47230'};width:8px;height:8px"></span>Injury crash (${nI.toLocaleString()})</span>`:'');
+ setHTML('cxLegend',legendRamp(r,v=>Math.round(v).toLocaleString(),ptLeg));
+ setHTML('cxMapFoot',pts?`Points: fatal crashes ${esc(fmtDate(pts.fatal.from))} – ${esc(fmtDate(pts.data_through))}; injury crashes from ${esc(fmtDate(pts.injury.from))}. Crash data usually lags a few days. Areas with fewer than ${GEO_MINPOP.toLocaleString()} residents (parks, airports) are shaded gray with no rate.`:'');}
+['cxShade','cxFatal','cxInj'].forEach(id=>document.getElementById(id).addEventListener('change',()=>{const [g,a]=curGeo();fetchJSON('feeds/collisions__'+g+'.json').then(col=>renderCrashMap(col,g,a,XSEQ));}));
+
+// ---- Crime: homicide feed (official NYPD data; no names are stored or shown) ----
+let HX=null;
+function hxRows(j){if(HX&&HX.src===j)return HX.rows;const c=j.columns,ix=n=>c.indexOf(n);
+ const rows=j.incidents.map(r=>({d:r[ix('d')],t:r[ix('t')],lat:r[ix('lat')],lon:r[ix('lon')],pct:r[ix('pct')],boro:r[ix('boro')],place:r[ix('place')],shoot:!!r[ix('shooting')],juris:r[ix('juris')],areas:r[ix('areas')]}));
+ HX={src:j,rows};return rows;}
+function hxPeriods(j){const thru=j.data_through,ty=+thru.slice(0,4),tm=+thru.slice(5,7),y0=+String(j.list_from).slice(0,4),out=[];
+ const d=new Date(thru+'T12:00:00');d.setFullYear(d.getFullYear()-1);d.setDate(d.getDate()+1);
+ out.push(['last12','Last 12 months of data',d.toISOString().slice(0,10),thru]);
+ for(let y=ty;y>=y0;y--)out.push([String(y),y===ty&&tm<12?y+' (Jan–'+MONTHS3[tm-1]+')':String(y),y+'-01-01',y+'-12-31']);return out;}
+async function renderHom(seq){const [g,a]=curGeo(),lab=xLabel(g,a),pop=xPop(g,a),low=pop<GEO_MINPOP;
+ const [j,agg]=await Promise.all([fetchJSON('feeds/homicides.json'),fetchJSON('feeds/homicides__'+g+'.json')]);
+ if(seq!==XSEQ)return;
+ if(!j||!j.incidents){setHTML('hxCap','<span class="loadnote">Homicide data loads after the scheduled data refresh runs.</span>');return;}
+ const per=document.getElementById('hxPer'),P0=hxPeriods(j);
+ if(!per.options.length||per.dataset.k!==j.data_through){const keep=per.value;per.innerHTML=P0.map(p=>`<option value="${p[0]}">${esc(p[1])}</option>`).join('');per.dataset.k=j.data_through;if(P0.some(p=>p[0]===keep))per.value=keep;}
+ const pd=P0.find(p=>p[0]===per.value)||P0[0],gi=j.area_geos.indexOf(g),rows=hxRows(j).filter(r=>r.d>=pd[2]&&r.d<=pd[3]);
+ const mine=rows.filter(r=>r.areas[gi]===String(a));
+ setHTML('hxCap',`Homicide victims recorded by NYPD, by date of occurrence · data through <b>${esc(fmtDate(j.data_through))}</b> — NYPD publishes this quarterly, so the latest weeks are not yet included.`);
+ const share=rows.length?mine.length/rows.length*100:0,ps=pop/xPopTot()*100,ns=mine.filter(r=>r.shoot).length;
+ setHTML('hxStats',`<div class="statline">${esc(pd[1])}: <b>${mine.length}</b> homicide victim${mine.length===1?'':'s'} in ${esc(lab)} · <b>${rows.length.toLocaleString()}</b> citywide${low?'':` · this area has <b>${f1(share)}%</b> of the city’s homicides and ${f1(ps)}% of its residents`}${mine.length?` · ${ns} linked to a shooting`:''}</div>`);
+ // list
+ const N=40,li=r=>{const nb=ntaName(r.areas[j.area_geos.indexOf('nta')]);
+  return `<li><b>${esc(fmtDate(r.d))}</b>${r.t?' · '+esc(fmtTime(r.t)):''}${r.shoot?'<span class="pill sh">shooting</span>':''}<br>${esc(r.place)}<div class="m">${esc([nb,r.boro,r.pct?'Precinct '+r.pct:'',r.juris?r.juris+' police jurisdiction':''].filter(Boolean).join(' · '))}</div></li>`;};
+ const box=document.getElementById('hxList');
+ box.innerHTML=mine.length?'<ol>'+mine.slice(0,N).map(li).join('')+'</ol>'+(mine.length>N?`<button class="btn alt" id="hxMore" style="margin-top:8px">Show all ${mine.length}</button>`:''):'<span class="loadnote">No homicides recorded in this area for this period.</span>';
+ const mb=document.getElementById('hxMore');if(mb)mb.addEventListener('click',()=>{box.querySelector('ol').innerHTML=mine.map(li).join('');mb.remove();});
+ setTxt('hxListCap',`Newest first · ${pd[1]} · ${lab} · date, time and place only — no names`);
+ renderHomTrend(agg,g,a,lab,pop,low);
+ setHTML('hxFoot',`Source: NYPD Complaint Data (historic qgea-i56i + year-to-date 5uac-w243), offense “murder &amp; non-negligent manslaughter”: one record per victim, by date of occurrence. NYPD’s headline murder totals (CompStat) count by report date and are revised as cases are reclassified, so they can differ by a few percent. “Shooting” means an NYPD shooting-incident record (5ucz-vwe8) exists within 300 m and one day — a data match, not a finding, and some shootings will be missed. Locations are NYPD’s approximate (mid-block) points. <b>This dashboard does not collect or show names, ages or any other details about victims or suspects, and makes no claims about suspects or charges.</b>`);
+ const gj=await fetchJSON('boundaries/web/'+GEO_FILE[g]+'.geojson');const m=await prepMap('hxMap','hxCap');if(!m||seq!==XSEQ||!gj)return;
+ m.pts.clearLayers();const dark=isDarkUI(),ring=css('--card'),cS=dark?'#eb6263':'#c62828',cO=dark?'#b9c3d8':'#3c4a63';
+ rows.forEach(r=>{if(r.lat==null)return;const nb=ntaName(r.areas[j.area_geos.indexOf('nta')]);
+  L.circleMarker([r.lat,r.lon],{radius:r.areas[gi]===String(a)?6:4.5,weight:1.5,color:ring,fillColor:r.shoot?cS:cO,fillOpacity:r.areas[gi]===String(a)?.95:.6})
+   .bindPopup(`<b>${esc(fmtDate(r.d))}</b>${r.t?' '+esc(fmtTime(r.t)):''}<br>${esc(r.place)}${r.shoot?'<br>Linked to a shooting record':''}<br><span style="opacity:.75">${esc([nb,r.pct?'Precinct '+r.pct:''].filter(Boolean).join(' · '))}</span>`).addTo(m.pts);});
+ drawAreas(m,g,gj,a,null,null);
+ setHTML('hxLegend',`<span><span class="dot" style="background:${cS}"></span>Linked to a shooting</span><span><span class="dot" style="background:${cO}"></span>Other / not linked</span><span><span class="sw" style="background:transparent;border:2px solid ${css('--gold')}"></span>${esc(lab)} (click an area to select it)</span>`);}
+function renderHomTrend(j,g,a,lab,pop,low){
+ if(!j||!j.byArea){setHTML('hxTrendStats','<span class="loadnote">Loads after the scheduled refresh runs.</span>');killChart('hxTrend');return;}
+ const ty=String(j.data_through||'').slice(0,4),yrs=Object.keys(j.city).filter(k=>k.length===4&&k<ty&&+k>=Math.max(START,2006)).sort(),ids=xResIds(g),tp=xPopTot(),col=liveColors();
+ const cnt=(id,y)=>(((j.byArea[id]||{})[y]||{}).victims)||0;
+ if(low){drawBars('hxTrend',yrs,[{label:lab,data:yrs.map(y=>cnt(a,y)),backgroundColor:css('--focus'),borderRadius:3}]);setTxt('hxTrendCap','Homicide victims per year (counts) — '+lab);setHTML('hxTrendStats','');return;}
+ const rate=(id,y)=>cnt(id,y)/xPop(g,id)*1e5,q1=[],md=[],q3=[];
+ yrs.forEach(y=>{const v=ids.map(id=>rate(id,y)).sort((x,z)=>x-z);q1.push(pctile(v,25));md.push(pctile(v,50));q3.push(pctile(v,75));});
+ const city=yrs.map(y=>sumAreas(j.byArea,y,'victims')/tp*1e5),pr=yrs.map(y=>rate(a,y)),nm=GEO_LABEL[g].replace(/ \(.*\)/,'').toLowerCase();
+ drawLine('hxTrend',[{label:'Q1',data:q1,borderColor:'rgba(0,0,0,0)',backgroundColor:col.band,pointRadius:0,fill:false,order:5},{label:'Middle 50% of '+nm+'s',data:q3,borderColor:'rgba(0,0,0,0)',backgroundColor:col.band,pointRadius:0,fill:'-1',order:5},
+  {label:'Citywide',data:city,borderColor:col.city,borderDash:[7,4],borderWidth:2.3,pointRadius:0,fill:false,order:3},{label:lab,data:pr,borderColor:col.focus,borderWidth:3.3,pointRadius:0,fill:false,order:1,tension:.12}],yrs);
+ setTxt('hxTrendCap','Homicide victims per 100,000 residents — '+lab+' vs citywide · '+yrs[0]+'–'+yrs[yrs.length-1]+' (complete years)');
+ const ly=yrs[yrs.length-1],tot5=yrs.slice(-5).reduce((s,y)=>s+cnt(a,y),0);
+ setHTML('hxTrendStats',`<div class="statline">${ly}: <b>${cnt(a,ly)}</b> victims · <b>${f1(rate(a,ly))}</b> per 100k vs <b>${f1(city[city.length-1])}</b> city · ${tot5} in the last 5 years</div>${xPop(g,a)<60000?'<div class="foot">Small area: a single homicide moves the rate a lot — read the trend, not single years.</div>':''}`);}
+document.getElementById('hxPer').addEventListener('change',()=>renderHom(++XSEQ));
+
+// hooks: run after the existing renderers
+{const _ra=renderAll;renderAll=function(){_ra.apply(this,arguments);queueExtras();};
+ const _rg=renderGeo;renderGeo=function(){const r=_rg.apply(this,arguments);queueExtras();return r;};
+ const _ag=applyGeoMode;applyGeoMode=function(){_ag.apply(this,arguments);placeExtras();};
+ document.querySelectorAll('.tabbtn').forEach(b=>b.addEventListener('click',queueExtras));}
+
 renderAll();
 // ---- definition tooltips (? bubbles) ----
 (function(){const tip=document.getElementById('tip');let pinned=false;

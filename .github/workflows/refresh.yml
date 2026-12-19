@@ -31,6 +31,18 @@ jobs:
       - name: Refresh any-geography feeds (collisions tagged to precinct/CB/council/assembly/senate/congress/ZIP/NTA)
         env: { SOCRATA_APP_TOKEN: '${{ secrets.SOCRATA_APP_TOKEN }}' }
         run: python refresh_geo.py
+      - name: Refresh crash detail (vehicle types, time patterns, crash points; month cache in .cache)
+        env: { SOCRATA_APP_TOKEN: '${{ secrets.SOCRATA_APP_TOKEN }}' }
+        run: python refresh_crashx.py
+        continue-on-error: true   # a failed source keeps yesterday's feed; never blocks the other refreshes
+      - name: Refresh serious injuries (NYC DOT SIRTA, quarterly source)
+        env: { SOCRATA_APP_TOKEN: '${{ secrets.SOCRATA_APP_TOKEN }}' }
+        run: python refresh_sirta.py
+        continue-on-error: true   # a failed source keeps yesterday's feed; never blocks the other refreshes
+      - name: Refresh homicide feed (NYPD complaint data, quarterly source; no names stored)
+        env: { SOCRATA_APP_TOKEN: '${{ secrets.SOCRATA_APP_TOKEN }}' }
+        run: python refresh_homicides.py
+        continue-on-error: true   # a failed source keeps yesterday's feed; never blocks the other refreshes
       - name: Refresh core data (CompStat crime + DV from NYPD Excel)
         run: python refresh_core.py
       - name: Commit updates

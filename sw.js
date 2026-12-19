@@ -5,12 +5,13 @@
  *    fails or takes longer than TIMEOUT_MS, the copy saved on the device is used, and the network response
  *    still refreshes that copy in the background when it arrives.
  *  - Chart/export libraries from CDNs: cache first (versioned URLs never change).
- *  - Everything else (live NYC Open Data queries, map tiles): not intercepted.
+ *  - Everything else (live NYC Open Data queries, map tiles): not intercepted, so maps show areas and points
+ *    offline but no street basemap.
  *
  * Bump VERSION when this file's caching logic or PRECACHE list changes; old caches are deleted on activate.
  * Ordinary page/data updates do NOT need a bump (network first already picks them up).
  */
-const VERSION = '2026-12-19.3';
+const VERSION = '2026-12-19.4';
 const CORE = 'core-' + VERSION, RUNTIME = 'runtime-' + VERSION;
 const TIMEOUT_MS = 4000;
 
@@ -23,10 +24,13 @@ const PRECACHE = [
   'traffic.json', 'traffic_monthly.json', 'traffic_factors.json', 'citations.json', 'citations_monthly.json',
   'complaints311.json', 'c311_monthly.json', 'wait311.json',
   'n911.json', 'n911_monthly.json', 'n911_types.json', 'n911_resp.json', 'n911_pi.json', 'n911_pi_monthly.json',
-  'boundaries/index.json', 'boundaries/population.json'
+  'boundaries/index.json', 'boundaries/population.json', 'boundaries/web/precincts.geojson',
+  'feeds/collisions__precinct.json', 'feeds/crashx__precinct.json', 'feeds/sirta__precinct.json',
+  'feeds/homicides__precinct.json', 'feeds/homicides.json', 'feeds/crash_points.json'
 ];
 const CDN_HOSTS = ['cdnjs.cloudflare.com', 'cdn.jsdelivr.net'];
-const CDN_PRECACHE = ['https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js'];
+const CDN_PRECACHE = ['https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js',
+  'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js', 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css'];
 
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
