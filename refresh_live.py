@@ -25,10 +25,14 @@ XW={str(k):[(int(p),float(f)) for p,f in v] for k,v in json.load(open(os.path.jo
 TODAY=datetime.date.today()
 
 def soql(ds, **p):
-    try:
-        r=requests.get(BASE.format(DS[ds]), params=p, headers=HEAD, timeout=600); r.raise_for_status(); return r.json()
-    except Exception as e:
-        print(f'warn: {ds} fetch failed: {e}', file=sys.stderr); return None
+    import time
+    for wait in (0, 15, 60):          # the API returns intermittent 5xx/timeouts under load
+        time.sleep(wait)
+        try:
+            r=requests.get(BASE.format(DS[ds]), params=p, headers=HEAD, timeout=600); r.raise_for_status(); return r.json()
+        except Exception as e:
+            err=e
+    print(f'warn: {ds} fetch failed after retries: {str(err)[:160]}', file=sys.stderr); return None
 def write(name, obj):
     with open(os.path.join(HERE,name),'w') as f: json.dump(obj,f,separators=(',',':'))
     print('wrote',name)
@@ -39,6 +43,13 @@ def months_ago(n):
     d=TODAY.replace(day=1)
     return (d-datetime.timedelta(days=31*n)).replace(day=1).isoformat()
 G='generated'
+
+# Police-initiated activity NYPD logs in the 911 calls-for-service system (not calls from the public).
+# Keep in sync with POLICE_INIT in index.html. Ambiguous types (e.g. 'VEHICLE ACCIDENT: SPECIAL CONDITION',
+# 'TRAFFIC SAFETY') are deliberately left counted as calls.
+POLICE_INIT=('VISIBILITY PATROL','STATION INSPECTION','TRAIN RUN','TRAIN ORDER MAINTENANCE','TRANSIT PATROL/INSPECTION',
+             'HOUSE OF WORSHIP VISIT','YOUTH HOME VISIT','COMMUNITY TIME','COMMUNITY EVENT','ALL OUT DIRECTED')
+PI_WHERE='('+' OR '.join(f"typ_desc like '{t}%'" for t in POLICE_INIT)+')'
 
 # ---------- generic yearly: precinct x year counts ----------
 def byyear(name, datasets, datefield, pctfield, src, ymin=2000):
@@ -57,11 +68,11 @@ def byyear(name, datasets, datefield, pctfield, src, ymin=2000):
     write(name, {G:TODAY.isoformat(),'source':src,'years':sorted(yrs),'byPrecinct':{p:dict(d) for p,d in byP.items()},'city':dict(city)})
 
 # ---------- generic monthly: precinct x month counts ----------
-def bymonth(name, datasets, datefield, pctfield, src):
+def bymonth(name, datasets, datefield, pctfield, src, extra=None):
     since=months_ago(15); rows=[]
     for k in datasets:
         r=soql(k, **{'$select':f'date_trunc_ym({datefield}) as ym, {pctfield} as precinct, count(1) as n',
-                     '$where':f"{datefield} > '{since}T00:00:00' AND {pctfield} IS NOT NULL",
+                     '$where':f"{datefield} > '{since}T00:00:00' AND {pctfield} IS NOT NULL"+(f' AND {extra}' if extra else ''),
                      '$group':f'ym, {pctfield}','$limit':'40000'})
         if r: rows+=r
     byP=collections.defaultdict(lambda: collections.defaultdict(int)); ms=set()
@@ -222,10 +233,11 @@ def n911_pie():
         try: p=int(float(row['pct'])); n=float(row.get('n',0) or 0)
         except: continue
         byP[str(p)][row.get('t')]+=n
-    out={p:[{'t':t,'n':round(n)} for t,n in sorted(d.items(),key=lambda x:-x[1])[:8]] for p,d in byP.items()}
+    # top 16 so the page still has 8 after hiding police-initiated types
+    out={p:[{'t':t,'n':round(n)} for t,n in sorted(d.items(),key=lambda x:-x[1])[:16]] for p,d in byP.items()}
     write('n911_types.json', {G:TODAY.isoformat(),'byPrecinct':out})
 
-def byyear_cad(name, src, ymin=2018):
+def byyear_cad(name, src, ymin=2018, extra=None):
     """911 CAD historic table is huge; an unbounded date_extract_y aggregation times out
     server-side (that is why only the small YTD table's current year came through). Aggregate
     year-by-year with an indexed create_date range filter instead — fast and reliable."""
@@ -235,11 +247,21 @@ def byyear_cad(name, src, ymin=2018):
         got=None
         for k in (('cadY',) if y>=now else ('cadH','cadY')):
             r=soql(k, **{'$select':'nypd_pct_cd as precinct, count(1) as n',
-                         '$where':f"create_date >= '{y}-01-01T00:00:00' AND create_date < '{y+1}-01-01T00:00:00' AND nypd_pct_cd IS NOT NULL",
+                         '$where':f"create_date >= '{y}-01-01T00:00:00' AND create_date < '{y+1}-01-01T00:00:00' AND nypd_pct_cd IS NOT NULL"+(f' AND {extra}' if extra else ''),
                          '$group':'nypd_pct_cd','$limit':'5000'})
             print(f'  byyear_cad {name}: {k} {y} -> {len(r) if r else 0} rows', flush=True)
             if r: got=r; break
-        if not got: continue
+        if not got:
+            # keep last run's numbers for a year that timed out, instead of silently dropping it
+            try:
+                old=json.load(open(os.path.join(HERE,name)))
+                if str(y) in old.get('city',{}):
+                    yrs.add(y); city[str(y)]=old['city'][str(y)]
+                    for p,d in old.get('byPrecinct',{}).items():
+                        if str(y) in d: byP[p][str(y)]=d[str(y)]
+                    print(f'  byyear_cad {name}: {y} failed, kept previous values', file=sys.stderr)
+            except Exception: pass
+            continue
         for row in got:
             try: p=int(float(row['precinct'])); n=int(float(row['n']))
             except: continue
@@ -254,10 +276,12 @@ if __name__=='__main__':
     safe(byyear,'shootings.json',['shoot','shootY'],'occur_date','precinct','NYPD Shootings',2006)
     safe(byyear,'arrests.json',['arrestH','arrestY'],'arrest_date','arrest_precinct','NYPD Arrests',2006)
     safe(byyear_cad,'n911.json','NYPD 911 Calls for Service')
+    safe(byyear_cad,'n911_pi.json','NYPD Calls for Service: police-initiated activity only',2018,PI_WHERE)
     safe(byyear,'citations.json',['bsumH','bsumY'],'violation_date','rpt_owning_cmd','NYPD Moving Violation B Summons',2018)
     safe(bymonth,'shootings_monthly.json',['shoot','shootY'],'occur_date','precinct','NYPD Shootings')
     safe(bymonth,'arrests_monthly.json',['arrestH','arrestY'],'arrest_date','arrest_precinct','NYPD Arrests')
     safe(bymonth,'n911_monthly.json',['cadH','cadY'],'create_date','nypd_pct_cd','NYPD 911 Calls')
+    safe(bymonth,'n911_pi_monthly.json',['cadH','cadY'],'create_date','nypd_pct_cd','NYPD Calls for Service: police-initiated activity only',PI_WHERE)
     safe(bymonth,'citations_monthly.json',['bsumH','bsumY'],'violation_date','rpt_owning_cmd','NYPD B Summons')
     safe(crime_monthly)
     safe(traffic)
