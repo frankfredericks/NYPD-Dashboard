@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>NYC Precinct Public Safety Dashboard</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0B1F4D">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NYC Safety">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 1 3 5v6c0 5 3.8 9.4 9 11 5.2-1.6 9-6 9-11V5z' fill='%230B1F4D'/><path d='M12 4 6 6.5V11c0 3.6 2.6 6.9 6 8 3.4-1.1 6-4.4 6-8V6.5z' fill='%23C9A227'/></svg>">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
@@ -98,6 +105,9 @@ details.acc[open]>summary .chev{transform:rotate(90deg)}
 :root[data-theme="dark"] .tabbtn.active{color:var(--focus)}
 .tabpane[hidden]{display:none}
 [hidden]{display:none!important}
+/* installed app: header runs under the phone's status bar */
+@media (display-mode: standalone){header{top:0;padding-top:calc(12px + env(safe-area-inset-top,0px))}}
+.offbar{position:sticky;top:0;z-index:30;background:var(--gold);color:#111;font-weight:bold;font-size:13px;padding:8px 18px;text-align:center}
 #asel{max-width:min(360px,100%)}
 .loadnote{font-size:12px;color:var(--mute);font-weight:bold}
 .srconly{font-size:11px;color:var(--mute);margin-top:4px}
@@ -119,6 +129,7 @@ select,button.btn,.themebtn,.ctl label,.tag{font-size:13px}
 </style>
 </head>
 <body>
+<div id="offbar" class="offbar" role="status" hidden></div>
 <header>
  <h1><span class="k">NYC · PUBLIC SAFETY</span>Precinct Public Safety Dashboard</h1>
  <div class="ctl">
@@ -1065,6 +1076,26 @@ renderAll();
 fetch('monthly.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.byPrecinct&&Object.keys(j.byPrecinct).length){MONTHLY=j;renderMonthly();renderAll();}}).catch(()=>{});
 } // end boot(D)
 fetch('core_data.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>boot((j&&j.metrics&&j.precincts&&j.counts)?j:D_BAKED)).catch(()=>boot(D_BAKED));
+</script>
+<script>
+// Installable app + offline support (sw.js). Kept outside boot() so it runs even if data fails to load.
+(function(){
+ function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
+ var swOff=false; // set by sw.js when it had to serve saved data
+ function show(){var b=document.getElementById('offbar');if(!b)return;
+  if(navigator.onLine&&!swOff){b.hidden=true;ls('lastOnline',new Date().toISOString());return;}
+  var t=ls('lastOnline'),d=t?new Date(t):null;
+  b.textContent='You’re offline — showing the data saved on this device'+(d?' (last updated '+d.toLocaleDateString('en-US',{month:'short',day:'numeric'})+' '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+')':'')+'. Live lookups are unavailable.';
+  b.hidden=false;}
+ setInterval(function(){var b=document.getElementById('offbar');if(b&&!b.hidden)probe();},15000); // fallback if the 'online' event is missed
+ // re-check the network on reconnect / when the app comes back to the foreground; the SW reply updates the banner
+ function probe(){fetch('manifest.webmanifest',{cache:'no-store'}).catch(function(){});}
+ addEventListener('online',function(){show();probe();});addEventListener('offline',show);show();
+ document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')probe();});
+ if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',function(e){if(e.data&&e.data.type==='net'&&e.data.offline!==swOff){swOff=e.data.offline;show();}});
+ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))
+  addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(e){console.warn('sw',e);});});
+})();
 </script>
 </body>
 </html>
