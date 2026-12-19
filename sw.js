@@ -11,7 +11,7 @@
  * Bump VERSION when this file's caching logic or PRECACHE list changes; old caches are deleted on activate.
  * Ordinary page/data updates do NOT need a bump (network first already picks them up).
  */
-const VERSION = '2026-12-19.5';
+const VERSION = '2026-12-19.6';
 const CORE = 'core-' + VERSION, RUNTIME = 'runtime-' + VERSION;
 const TIMEOUT_MS = 4000;
 
