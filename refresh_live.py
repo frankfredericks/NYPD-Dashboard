@@ -273,12 +273,14 @@ def safe(fn,*a):
     except Exception as e: print(f'warn: {getattr(fn,"__name__",fn)} failed: {e}', file=sys.stderr)
 
 if __name__=='__main__':
-    safe(byyear,'shootings.json',['shoot','shootY'],'occur_date','precinct','NYPD Shootings',2006)
+    # 5ucz-vwe8 holds every shooting incident since 2006 (one row per incident). 833y-fsy8 is a victim-level
+    # historic copy of the same years: adding it double-counted 2006-2024, so it is not used.
+    safe(byyear,'shootings.json',['shootY'],'occur_date','precinct','NYPD Shooting Incidents',2006)
     safe(byyear,'arrests.json',['arrestH','arrestY'],'arrest_date','arrest_precinct','NYPD Arrests',2006)
     safe(byyear_cad,'n911.json','NYPD 911 Calls for Service')
     safe(byyear_cad,'n911_pi.json','NYPD Calls for Service: police-initiated activity only',2018,PI_WHERE)
     safe(byyear,'citations.json',['bsumH','bsumY'],'violation_date','rpt_owning_cmd','NYPD Moving Violation B Summons',2018)
-    safe(bymonth,'shootings_monthly.json',['shoot','shootY'],'occur_date','precinct','NYPD Shootings')
+    safe(bymonth,'shootings_monthly.json',['shootY'],'occur_date','precinct','NYPD Shooting Incidents')
     safe(bymonth,'arrests_monthly.json',['arrestH','arrestY'],'arrest_date','arrest_precinct','NYPD Arrests')
     safe(bymonth,'n911_monthly.json',['cadH','cadY'],'create_date','nypd_pct_cd','NYPD 911 Calls')
     safe(bymonth,'n911_pi_monthly.json',['cadH','cadY'],'create_date','nypd_pct_cd','NYPD Calls for Service: police-initiated activity only',PI_WHERE)

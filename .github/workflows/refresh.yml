@@ -35,6 +35,10 @@ jobs:
         env: { SOCRATA_APP_TOKEN: '${{ secrets.SOCRATA_APP_TOKEN }}' }
         run: python refresh_crashx.py
         continue-on-error: true   # a failed source keeps yesterday's feed; never blocks the other refreshes
+      - name: Refresh shootings, arrests, 911, 311 and citations by any geography (month cache in .cache)
+        env: { SOCRATA_APP_TOKEN: '${{ secrets.SOCRATA_APP_TOKEN }}' }
+        run: python refresh_geox.py
+        continue-on-error: true   # a failed source keeps yesterday's feed; never blocks the other refreshes
       - name: Refresh serious injuries (NYC DOT SIRTA, quarterly source)
         env: { SOCRATA_APP_TOKEN: '${{ secrets.SOCRATA_APP_TOKEN }}' }
         run: python refresh_sirta.py

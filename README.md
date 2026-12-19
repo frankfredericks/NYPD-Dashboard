@@ -20,3 +20,12 @@ index.html loads core_data.json (crime + DV, 2000-present) and the live feeds, a
 
 Homicide feed rule: **no names, ages or other personal attributes** are requested or stored — date, time, location and place type only.
 Maps use Leaflet (cdnjs) with CARTO/OpenStreetMap basemap tiles; areas and points still draw offline, the street basemap does not.
+
+## Every dataset by any geography
+
+`refresh_geox.py` tags shootings (`5ucz-vwe8`), arrests (`8h9b-rp9u` + `uip8-fykc`), 911 calls for service (`d6zx-ckhd` + `n2zq-pubd`, with the police-initiated split), 311 requests (`erm2-nwe9`) and moving-violation summonses (`bme5-7ty4` + `57p3-pdcj`) to every geography by each record's coordinates, and writes `feeds/<dataset>__<geo>.json` plus `feeds/c311types__<geo>.json` (top 311 types, last 12 months).
+Months are cached in `.cache/geox.json`; `seed/geox_cache.json.gz` holds a committed snapshot so the first Actions run does not re-pull the 911 history (~2 h). The NYPD year-to-date tables update quarterly, so those cards carry a ▲ flag.
+
+Still precinct-only: CompStat crime history and rankings, domestic violence, CCRB, 311 resolution time, 911 response times and call-type mix, crash contributing factors.
+
+Shootings use `5ucz-vwe8` only (one row per incident, 2006–present). `833y-fsy8` is a victim-level copy of 2006–2024; summing both double-counted those years until Dec 2026.

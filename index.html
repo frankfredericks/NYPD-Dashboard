@@ -193,7 +193,7 @@ select,button.btn,.themebtn,.ctl label,.tag{font-size:13px}
   <div id="geoview" hidden>
    <div id="geo-sub" class="foot" style="margin:0 0 12px;font-weight:bold"></div>
    <div id="geo-note" class="card" hidden></div>
-   <div id="geo-crime" hidden><div id="hxSlotG"></div></div>
+   <div id="geo-crime" hidden><div id="hxSlotG"></div><div id="gxCrime"></div><div class="card"><div class="foot" id="gxFoot_crime"></div></div></div>
    <div id="geo-traffic" hidden>
     <div class="card">
      <h2>Motor-vehicle crashes by area</h2>
@@ -204,7 +204,18 @@ select,button.btn,.themebtn,.ctl label,.tag{font-size:13px}
     </div>
     <div class="card"><h2>Last 12 months</h2><div class="cap">Same measure, monthly · area vs citywide · middle-50% band</div><div class="chartbox sm"><canvas id="gTrafficMo"></canvas></div><div id="gTrafficMoStats" style="margin-top:10px"></div></div>
     <div id="cxSlotG"></div>
-    <div class="card"><div class="foot" id="gTrafficFoot"></div><div class="foot" style="margin-top:6px">Traffic citations and contributing-factor breakdowns are still precinct-only.</div></div>
+    <div id="gxTraffic"></div>
+    <div class="card"><div class="foot" id="gTrafficFoot"></div><div class="foot" id="gxFoot_traffic" style="margin-top:6px"></div><div class="foot" style="margin-top:6px">The contributing-factor breakdown is still precinct-only.</div></div>
+   </div>
+   <div id="geo-311" hidden>
+    <div id="gx311"></div>
+    <div class="card"><h2>Most common 311 requests</h2><div class="cap" id="gx311TypesCap"></div><div class="chartbox"><canvas id="gx311Types"></canvas></div><div id="gx311TypesStats" style="margin-top:10px"></div></div>
+    <div class="card"><div class="foot" id="gxFoot_t311"></div></div>
+   </div>
+   <div id="geo-911" hidden>
+    <div class="card"><label class="pitoggle" for="gxPI"><input type="checkbox" id="gxPI"> <b>Exclude police-initiated activity</b></label><div class="cap" style="margin-top:6px">Same switch as on the precinct view. NYPD’s calls-for-service data also logs work officers start themselves (assigned patrols, station and train checks, community visits). <b>Off</b> (default) shows total police workload; <b>on</b> shows demand from the public, which compares areas more fairly.</div></div>
+    <div id="gx911"></div>
+    <div class="card"><div class="foot" id="gxFoot_t911"></div></div>
    </div>
   </div>
 
@@ -808,7 +819,7 @@ function titleBoro(b){return b==='STATEN ISLAND'?'Staten Island':b.charAt(0)+b.s
 function popForYear(p,y){const i=yi(y);return popArr(p)[i>=0?i:0];}
 function cityPop(y){return RES.reduce((a,p)=>a+popForYear(p,y),0);}
 function indexRows(rows,pf){const byP={},city={},yrs=new Set();rows.forEach(r=>{const y=+r.yr,p=+r[pf],n=+r.n;if(!y||!p)return;yrs.add(y);(byP[p]=byP[p]||{})[y]=(byP[p][y]||0)+n;city[y]=(city[y]||0)+n;});return {years:[...yrs].sort((a,b)=>a-b),byP,city};}
-async function loadShoot(){if(cache.shoot)return cache.shoot;const j=await fetchJSON('shootings.json');if(j&&j.byPrecinct){cache.shoot=fileToIndex(j);return cache.shoot;}const [a,b]=await Promise.all([soql(DS.shoot,'$select=date_extract_y(occur_date) as yr,precinct,count(1) as n&$group=yr,precinct&$limit=8000'),soql(DS.shootY,'$select=date_extract_y(occur_date) as yr,precinct,count(1) as n&$group=yr,precinct&$limit=3000')]);if(a)cache.shoot=indexRows(a.concat(b||[]),'precinct');return cache.shoot;}
+async function loadShoot(){if(cache.shoot)return cache.shoot;const j=await fetchJSON('shootings.json');if(j&&j.byPrecinct){cache.shoot=fileToIndex(j);return cache.shoot;}const a=await soql(DS.shootY,'$select=date_extract_y(occur_date) as yr,precinct,count(1) as n&$group=yr,precinct&$limit=8000');if(a)cache.shoot=indexRows(a,'precinct');return cache.shoot;}
 async function loadArrest(){if(cache.arrest)return cache.arrest;const j=await fetchJSON('arrests.json');if(j&&j.byPrecinct){cache.arrest=fileToIndex(j);return cache.arrest;}const [h,y]=await Promise.all([soql(DS.arrestH,'$select=date_extract_y(arrest_date) as yr,arrest_precinct as precinct,count(1) as n&$group=yr,precinct&$limit=9000'),soql(DS.arrestY,'$select=date_extract_y(arrest_date) as yr,arrest_precinct as precinct,count(1) as n&$group=yr,precinct&$limit=2000')]);if(h)cache.arrest=indexRows(h.concat(y||[]),'precinct');return cache.arrest;}
 async function loadTraffic(boro){cache.traffic=cache.traffic||{};if(!cache.traffic[boro]){const rows=await soql(DS.collide,'$select=date_extract_y(crash_date) as yr,count(1) as crashes,sum(number_of_persons_injured) as inj,sum(number_of_persons_killed) as kill&$where='+encodeURIComponent("borough='"+boro+"'")+'&$group=yr&$order=yr&$limit=100');if(rows)cache.traffic[boro]=rows.filter(r=>+r.yr>=2013&&+r.yr<=2025);}return cache.traffic[boro];}
 async function load311(boro){cache.t311=cache.t311||{};if(!cache.t311[boro]){const d=new Date();d.setFullYear(d.getFullYear()-1);const iso=d.toISOString().slice(0,10);const rows=await soql(DS.c311,'$select=complaint_type,count(1) as n&$where='+encodeURIComponent("borough='"+boro+"' AND created_date>'"+iso+"'")+'&$group=complaint_type&$order=n desc&$limit=12');if(rows)cache.t311[boro]=rows;}return cache.t311[boro];}
@@ -953,7 +964,7 @@ function drawPie(cid,labels,vals){if(charts[cid])charts[cid].destroy();
   options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{color:css('--ink'),font:{weight:'bold',size:13},boxWidth:14,padding:8}},tooltip:{callbacks:{label:function(ctx){const v=ctx.parsed||0,tot=ctx.dataset.data.reduce((a,b)=>a+(+b||0),0);return ' '+ctx.label+': '+v.toLocaleString()+' ('+(tot?(v/tot*100).toFixed(1):0)+'%)';}}}}}});}
 function pctZips(){return Object.keys(XWALK).filter(z=>XWALK[z].some(a=>a[0]===P));}
 
-async function renderShootMonthly(){const el=document.getElementById('shootMoStats');if(el)el.innerHTML='<span class="loadnote">Loading…</span>';if(!cache.shootMo)cache.shootMo=await fetchJSON('shootings_monthly.json')||await liveMonthlyPct([DS.shoot,DS.shootY],'occur_date','precinct');monthlyBand('shootMo','shootMoStats',cache.shootMo,1e5,'/100k');}
+async function renderShootMonthly(){const el=document.getElementById('shootMoStats');if(el)el.innerHTML='<span class="loadnote">Loading…</span>';if(!cache.shootMo)cache.shootMo=await fetchJSON('shootings_monthly.json')||await liveMonthlyPct([DS.shootY],'occur_date','precinct');monthlyBand('shootMo','shootMoStats',cache.shootMo,1e5,'/100k');}
 async function renderArrestMonthly(){const el=document.getElementById('arrestMoStats');if(el)el.innerHTML='<span class="loadnote">Loading…</span>';if(!cache.arrestMo)cache.arrestMo=await fetchJSON('arrests_monthly.json')||await liveMonthlyPct([DS.arrestH,DS.arrestY],'arrest_date','arrest_precinct');monthlyBand('arrestMo','arrestMoStats',cache.arrestMo,1e5,'/100k');}
 async function renderTrafficMonthly(){const el=document.getElementById('trafficMoStats');if(el)el.innerHTML='<span class="loadnote">Loading…</span>';if(!cache.trafficMo)cache.trafficMo=await fetchJSON('traffic_monthly.json')||await liveMonthlyZip(DS.collide,'crash_date','zip_code');monthlyBand('trafficMo','trafficMoStats',cache.trafficMo,1e5,'/100k');}
 async function render311Monthly(){const el=document.getElementById('c311MoStats');if(el)el.innerHTML='<span class="loadnote">Loading…</span>';if(!cache.c311Mo)cache.c311Mo=await fetchJSON('c311_monthly.json')||await liveMonthlyZip(DS.c311,'created_date','incident_zip');monthlyBand('c311Mo','c311MoStats',cache.c311Mo,1000,'/1k');}
@@ -1349,6 +1360,96 @@ document.getElementById('hxPer').addEventListener('change',()=>renderHom(++XSEQ)
  const _rg=renderGeo;renderGeo=function(){const r=_rg.apply(this,arguments);queueExtras();return r;};
  const _ag=applyGeoMode;applyGeoMode=function(){_ag.apply(this,arguments);placeExtras();};
  document.querySelectorAll('.tabbtn').forEach(b=>b.addEventListener('click',queueExtras));}
+
+// ===== Any-geography versions of shootings, arrests, citations, 311 and 911 (feeds from refresh_geox.py) =====
+const GX={
+ shoot:{feed:'shootings',slot:'gxCrime',title:'Shootings',help:'__Shootings',one:'shooting incident',noun:'shooting incidents',mult:1e5,u:'/100k',per:'per 100,000 residents',
+  ms:[['shootings','Shooting incidents',c=>c.shootings||0]]},
+ arrest:{feed:'arrests',slot:'gxCrime',title:'Arrests',help:'__Arrests',one:'arrest',noun:'arrests',mult:1e5,u:'/100k',per:'per 100,000 residents',sub:' — police activity, not crime',
+  ms:[['arrests','All arrests',c=>c.arrests||0],['felony','Felony arrests',c=>c.felony||0]]},
+ cite:{feed:'citations',slot:'gxTraffic',title:'Traffic citations',one:'moving-violation summons',noun:'moving-violation summonses',mult:1000,u:'/1k',per:'per 1,000 residents',
+  ms:[['citations','Moving-violation summonses',c=>c.citations||0]]},
+ c311:{feed:'c311',slot:'gx311',title:'311 requests',help:'__311',one:'311 request',noun:'311 requests',mult:1000,u:'/1k',per:'per 1,000 residents',
+  ms:[['requests','All 311 requests',c=>c.requests||0]]},
+ n911:{feed:'n911',slot:'gx911',title:'911 calls for service',one:'call',noun:'calls',mult:1000,u:'/1k',per:'per 1,000 residents',
+  ms:[['calls','Calls',c=>EXCL_PI?Math.max(0,(c.calls||0)-(c.pi||0)):(c.calls||0)]]}
+};
+const GX_TAB={crime:['shoot','arrest'],traffic:['cite'],t311:['c311'],t911:['n911']};
+const GX_MS={};let GXSEQ=0;
+function gxThrough(d){if(!d)return '';const [y,m,dd]=d.slice(0,10).split('-').map(Number);return MONTHS3[m-1]+' '+dd+', '+y;}
+function gxNoun(c,n){return n===1?c.one:c.noun;}
+function gxBuild(){Object.keys(GX).forEach(k=>{const c=GX[k],slot=document.getElementById(c.slot);if(!slot||document.getElementById('gx_'+k))return;
+ const sel=c.ms.length>1?`<div class="toolbar"><label class="tag" for="gx_${k}_sel">Measure</label><select id="gx_${k}_sel">${c.ms.map(m=>`<option value="${m[0]}">${esc(m[1])}</option>`).join('')}</select></div>`:'';
+ const help=c.help?` <span class="help" data-m="${c.help}">?</span>`:'';
+ slot.insertAdjacentHTML('beforeend',`<div class="row two" id="gx_${k}">
+  <div class="card"><h2>${esc(c.title)}${help} <span class="flag" id="gx_${k}_flag"></span></h2><div class="cap" id="gx_${k}_cap"></div>${sel}
+   <div class="chartbox sm"><canvas id="gx_${k}_y"></canvas></div><div id="gx_${k}_ys" style="margin-top:10px"></div></div>
+  <div class="card"><h2>${esc(c.title)} — last 12 months</h2><div class="cap" id="gx_${k}_mcap"></div>
+   <div class="chartbox sm"><canvas id="gx_${k}_m"></canvas></div><div id="gx_${k}_mst" style="margin-top:10px"></div></div></div>`);
+ const s=document.getElementById('gx_'+k+'_sel');if(s)s.addEventListener('change',()=>{GX_MS[k]=s.value;gxRender(k,GXSEQ);});});}
+// last complete month covered by the source
+function gxLastMonth(thr){if(!thr)return '';const ym=thr.slice(0,7),[y,m]=ym.split('-').map(Number);const dim=new Date(y,m,0).getDate();
+ if(+thr.slice(8,10)>=dim-3)return ym;const p=new Date(y,m-2,1);return p.getFullYear()+'-'+String(p.getMonth()+1).padStart(2,'0');}
+async function gxRender(k,seq){const c=GX[k],ys=document.getElementById('gx_'+k+'_ys');if(!ys)return;
+ const j=await fetchJSON('feeds/'+c.feed+'__'+GEO+'.json');if(seq!==GXSEQ||GEO==='precinct')return;
+ if(!j||!j.byArea){ys.innerHTML='<span class="loadnote">Loads after the scheduled data refresh runs.</span>';setHTML('gx_'+k+'_mst','');killChart('gx_'+k+'_y');killChart('gx_'+k+'_m');setTxt('gx_'+k+'_flag','');return;}
+ const m=c.ms.find(x=>x[0]===GX_MS[k])||c.ms[0],fn=m[2],lab=geoAreaLabel(AREA),pop=GPOP[GEO]||{},lowpop=(pop[AREA]||0)<GEO_MINPOP;
+ const useAbs=UNIT==='abs'||lowpop,saveU=UNIT;if(lowpop)UNIT='abs';
+ try{
+ const ids=Object.keys(pop).filter(id=>pop[id]>=GEO_MINPOP),totPop=(GPOP._meta&&GPOP._meta.nyc_total)||Object.values(pop).reduce((x,y)=>x+y,0);
+ const cnt=(id,p)=>fn(((j.byArea[id]||{})[p])||{});
+ const val=(id,p)=>useAbs?cnt(id,p):(pop[id]?cnt(id,p)/pop[id]*c.mult:0);
+ const band=keys=>{const v={ids,val,q1:[],md:[],q3:[],city:[],pr:[]};keys.forEach(p=>{const a=ids.map(id=>val(id,p)).sort((x,z)=>x-z);v.q1.push(pctile(a,25));v.md.push(pctile(a,50));v.q3.push(pctile(a,75));
+  let s=0;for(const id in j.byArea)s+=cnt(id,p);v.city.push(useAbs?(ids.length?s/ids.length:0):s/totPop*c.mult);v.pr.push(val(AREA,p));});return v;};
+ const thr=j.data_through||'',lastM=gxLastMonth(thr),fullY=lastM.slice(5)==='12'?lastM.slice(0,4):String(+lastM.slice(0,4)-1);
+ const quarterly=c.feed!=='c311';
+ setHTML('gx_'+k+'_flag',quarterly?'▲ quarterly · through '+esc(gxThrough(thr)):'');
+ const yrs=Object.keys(j.city).filter(p=>p.length===4&&p<=fullY&&+p>=START).sort();
+ const v=band(yrs);drawGeoBand('gx_'+k+'_y',yrs,v,AREA,lab);
+ const ly=yrs[yrs.length-1],uu=useAbs?'':c.u,n=ids.length;
+ setTxt('gx_'+k+'_cap',m[1]+(useAbs?' (counts)':' '+c.per)+(c.sub||'')+' — '+lab+' vs citywide · '+(yrs[0]||'')+'–'+(ly||'')+' · band = middle 50% of residential areas');
+ if(ly){const r=v.pr[v.pr.length-1],cr=v.city[v.city.length-1];
+  ys.innerHTML=`<div class="statline">${ly}: <b>${f1(r)}</b>${uu} vs <b>${f1(cr)}</b>${useAbs?' avg area':' city'}${lowpop?'':` · <span class="pill">#${geoRank(v,ly)} of ${n}</span>`} &nbsp;<span class="${r<cr?'dn':'up'}">${sgn(pc(cr,r))}</span> · <b>${cnt(AREA,ly).toLocaleString()}</b> ${esc(gxNoun(c,cnt(AREA,ly)))}</div>`;}
+ else ys.innerHTML='';
+ const months=Object.keys(j.city).filter(p=>p.length===7&&p<=lastM).sort().slice(-12),vm=band(months);
+ drawGeoBand('gx_'+k+'_m',months.map(fmtMonth),vm,AREA,lab);
+ setTxt('gx_'+k+'_mcap',(useAbs?'Counts':c.per[0].toUpperCase()+c.per.slice(1))+' · area vs citywide · middle-50% band'+(months.length?' · '+fmtMonth(months[0])+' – '+fmtMonth(months[months.length-1]):''));
+ setHTML('gx_'+k+'_mst',months.length?`<div class="statline">${fmtMonth(months[months.length-1])}: <b>${f1(vm.pr[vm.pr.length-1])}</b>${uu} vs <b>${f1(vm.city[vm.city.length-1])}</b>${useAbs?' avg area':' city'} · ${cnt(AREA,months[months.length-1]).toLocaleString()} ${esc(gxNoun(c,cnt(AREA,months[months.length-1])))}</div>`:'');
+ GX_FOOT[k]={src:j.source,gen:j.generated,thr,unm:j.unmapped_pct,out:j.outside_pct,quarterly};
+ }finally{UNIT=saveU;}}
+const GX_FOOT={};
+function gxFoot(tab){const el=document.getElementById('gxFoot_'+tab);if(!el)return;const ks=GX_TAB[tab]||[];
+ const parts=ks.filter(k=>GX_FOOT[k]).map(k=>{const f=GX_FOOT[k];return `<b>${esc(GX[k].title)}</b>: ${esc(f.src||'')}, data through ${esc(gxThrough(f.thr))}${f.quarterly?' (NYPD updates this quarterly)':''}; ${f1(f.unm)}% of records have no usable location and ${f1(f.out)}% fall outside every ${esc(GEO_LABEL[GEO].toLowerCase())} (water, bridges, highways), so area figures run slightly low.`;});
+ el.innerHTML=parts.length?parts.join('<br>')+` Each record is assigned to an area by its reported location; the citywide line is the sum of mapped records, so it is comparable to the area line. Population: 2020 Census blocks.${GEO_PARTIAL[GEO]?' '+GEO_PARTIAL[GEO]:''} The latest partial year and month are left out of the charts.`:'';}
+async function gx311Types(seq){const el=document.getElementById('gx311TypesStats');if(!el)return;
+ const j=await fetchJSON('feeds/c311types__'+GEO+'.json');if(seq!==GXSEQ||GEO==='precinct')return;
+ if(!j||!j.byArea){el.innerHTML='<span class="loadnote">Loads after the scheduled data refresh runs.</span>';killChart('gx311Types');return;}
+ const lab=geoAreaLabel(AREA),ar=j.byArea[AREA]||{},cj=await fetchJSON('feeds/c311__'+GEO+'.json');
+ const tot=o=>Object.values(o).reduce((s,x)=>s+x,0);
+ // share of ALL requests in the window (from the totals feed) so shares are comparable between area and city
+ const win=[];if(cj){let [y,m]=j.window[0].split('-').map(Number);for(let i=0;i<12;i++){win.push(y+'-'+String(m).padStart(2,'0'));m++;if(m>12){m=1;y++;}}}
+ const aAll=cj?win.reduce((s,p)=>s+((((cj.byArea[AREA]||{})[p])||{}).requests||0),0):tot(ar),cAll=cj?win.reduce((s,p)=>s+(((cj.city[p])||{}).requests||0),0):tot(j.city);
+ const types=Object.keys(ar).slice(0,10);
+ if(!types.length||!aAll){el.innerHTML='<span class="loadnote">No 311 requests mapped to this area in the last 12 months.</span>';killChart('gx311Types');return;}
+ const sh=(n,t)=>t?n/t*100:0,cityN=t=>(j.city[t]!=null?j.city[t]:null);
+ drawBars('gx311Types',types,[{label:lab,data:types.map(t=>sh(ar[t],aAll)),backgroundColor:css('--focus'),borderRadius:3,barPercentage:.8},
+  {label:'Citywide',data:types.map(t=>cityN(t)==null?null:sh(cityN(t),cAll)),backgroundColor:css('--steel')+'66',borderRadius:3,barPercentage:.8}],{horiz:true,fmt:v=>f1(v)+'% of requests'});
+ setTxt('gx311TypesCap','Top request types as a share of all 311 requests — '+lab+' vs citywide · '+fmtMonth(j.window[0])+' – '+fmtMonth(j.window[1]));
+ const t0=types[0];el.innerHTML=`<div class="statline"><b>${aAll.toLocaleString()}</b> requests in 12 months · top type: <b>${esc(t0)}</b> (${ar[t0].toLocaleString()}, ${f1(sh(ar[t0],aAll))}%${cityN(t0)!=null?` vs ${f1(sh(cityN(t0),cAll))}% city`:''})</div>`;}
+function gxNote(){if(GEO==='precinct')return;const n=document.getElementById('geo-note');if(!n)return;
+ const L={crime:'CompStat crime history and rankings, domestic violence and CCRB complaints',t311:'311 resolution time',t911:'911 response times and the call-type breakdown'}[activeTab];
+ if(!L){n.hidden=true;return;}
+ n.innerHTML=`<h2>Still by police precinct only</h2><div class="cap hxn">${esc(L[0].toUpperCase()+L.slice(1))} ${activeTab==='t311'?'is':'are'} published by precinct, so ${activeTab==='t311'?'it is':'they are'} not shown here — switch <b>Geography</b> to <b>Police Precinct</b> to see ${activeTab==='t311'?'it':'them'}. Everything below is mapped to this ${esc(GEO_LABEL[GEO].toLowerCase())} from each record’s location.</div>`;}
+function gxShow(){const on=GEO!=='precinct';
+ [['geo-311','t311'],['geo-911','t911']].forEach(([id,t])=>{const el=document.getElementById(id);if(el)el.hidden=!(on&&activeTab===t);});}
+function gxRenderAll(){if(GEO==='precinct')return;gxBuild();gxShow();gxNote();const seq=++GXSEQ,ks=GX_TAB[activeTab]||[];
+ const pb=document.getElementById('gxPI');if(pb)pb.checked=EXCL_PI;
+ Promise.all(ks.map(k=>gxRender(k,seq).catch(e=>console.error(e)))).then(()=>{if(seq===GXSEQ)gxFoot(activeTab);});
+ if(activeTab==='t311')gx311Types(seq).catch(e=>console.error(e));}
+document.getElementById('gxPI').addEventListener('change',e=>{EXCL_PI=e.target.checked;const cb=document.getElementById('pitoggle');if(cb)cb.checked=EXCL_PI;
+ const s=document.getElementById('piState');if(s)s.textContent=EXCL_PI?'on — showing calls from the public only':'off — showing everything NYPD logs';gxRenderAll();});
+{const _rg=renderGeo;renderGeo=function(){const r=_rg.apply(this,arguments);gxRenderAll();return r;};
+ const _ag=applyGeoMode;applyGeoMode=function(){_ag.apply(this,arguments);gxShow();};}
 
 renderAll();
 // ---- definition tooltips (? bubbles) ----
