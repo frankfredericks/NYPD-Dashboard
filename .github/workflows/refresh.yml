@@ -35,9 +35,17 @@ jobs:
         env: { SOCRATA_APP_TOKEN: '${{ secrets.SOCRATA_APP_TOKEN }}' }
         run: python refresh_crashx.py
         continue-on-error: true   # a failed source keeps yesterday's feed; never blocks the other refreshes
-      - name: Refresh shootings, arrests, 911, 311 and citations by any geography (month cache in .cache)
+      - name: Refresh crime, shootings, arrests, 911, 311 and citations by any geography (month cache in .cache)
         env: { SOCRATA_APP_TOKEN: '${{ secrets.SOCRATA_APP_TOKEN }}' }
         run: python refresh_geox.py
+        continue-on-error: true   # a failed source keeps yesterday's feed; never blocks the other refreshes
+      - name: Refresh crime timing and subway stations (NYPD complaints + MTA data on data.ny.gov; recomputed when NYPD data moves)
+        env: { SOCRATA_APP_TOKEN: '${{ secrets.SOCRATA_APP_TOKEN }}' }
+        run: python refresh_crimex.py
+        continue-on-error: true   # a failed source keeps yesterday's feed; never blocks the other refreshes
+      - name: Refresh hate crimes and Get Involved contacts (community boards, council members)
+        env: { SOCRATA_APP_TOKEN: '${{ secrets.SOCRATA_APP_TOKEN }}' }
+        run: python refresh_civic.py
         continue-on-error: true   # a failed source keeps yesterday's feed; never blocks the other refreshes
       - name: Refresh serious injuries (NYC DOT SIRTA, quarterly source)
         env: { SOCRATA_APP_TOKEN: '${{ secrets.SOCRATA_APP_TOKEN }}' }

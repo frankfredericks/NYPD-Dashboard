@@ -35,6 +35,32 @@ POLICE_INIT = ('VISIBILITY PATROL', 'STATION INSPECTION', 'TRAIN RUN', 'TRAIN OR
                'HOUSE OF WORSHIP VISIT', 'YOUTH HOME VISIT', 'COMMUNITY TIME', 'COMMUNITY EVENT', 'ALL OUT DIRECTED')
 PI_CASE = 'case(' + ' OR '.join(f"typ_desc like '{t}%'" for t in POLICE_INIT) + ",'p',true,'c')"
 
+# crime complaints: one key per (offense code | law class | transit premises) -> dashboard categories
+CRIME_SPLIT = ("ky_cd||'|'||law_cat_cd||'|'||case(prem_typ_desc='TRANSIT - NYC SUBWAY','s',"
+               "prem_typ_desc in('BUS (NYC TRANSIT)','BUS STOP','BUS TERMINAL'),'b',true,'')")
+CRIME_M = ['all', 'fel', 'mis', 'vio', 'k101', 'k104', 'k105', 'k106', 'k107', 'k109', 'k110', 'pl', 'a3', 'har', 'sub', 'bus', 'subv', 'busv']
+# offences with a victim (people or property) - excludes enforcement-driven ones such as fare evasion, drugs, weapons, rules
+VICTIM_KY = {'101', '104', '105', '106', '107', '109', '110', '113', '116', '121', '233', '341', '344', '351', '578'}
+CRIME_KY = {'101': 'k101', '104': 'k104', '105': 'k105', '106': 'k106', '107': 'k107', '109': 'k109', '110': 'k110',
+            '341': 'pl', '344': 'a3', '578': 'har'}
+
+
+def crime_fn(k, n):
+    ky, law, t = (str(k or '').split('|') + ['', '', ''])[:3]
+    d = {m: 0 for m in CRIME_M}
+    d['all'] = n
+    law = law.upper()
+    if law.startswith('FEL'): d['fel'] = n
+    elif law.startswith('MIS'): d['mis'] = n
+    elif law.startswith('VIO'): d['vio'] = n
+    m = CRIME_KY.get(ky.split('.')[0])
+    if m: d[m] = n
+    v = ky.split('.')[0] in VICTIM_KY
+    if t == 's': d['sub'] = n; d['subv'] = n if v else 0
+    elif t == 'b': d['bus'] = n; d['busv'] = n if v else 0
+    return d
+
+
 # name -> tables (historic first; a month is read from the first table whose date range covers it),
 # date field, first year, optional split expression, metric function of (split value, n)
 SPECS = {
@@ -53,6 +79,9 @@ SPECS = {
     'citations': dict(tables=['bme5-7ty4', '57p3-pdcj'], date='violation_date', first=2018, split=None,
                       metrics=['citations'], fn=lambda k, n: {'citations': n},
                       source='NYPD B Summons / moving violations (bme5-7ty4 historic + 57p3-pdcj year to date)'),
+    'crime':     dict(tables=['qgea-i56i', '5uac-w243'], date='cmplnt_fr_dt', first=int(os.environ.get('CRIME_FIRST_YEAR', '2010')),
+                      split=CRIME_SPLIT, metrics=CRIME_M, fn=crime_fn, sparse=True,
+                      source='NYPD Complaint Data (qgea-i56i historic + 5uac-w243 year to date)'),
 }
 GKEYS = list(GEOS)
 CHUNKED = {'d6zx-ckhd'}
@@ -239,8 +268,11 @@ def write_feed(name, spec, cache_d, data_through):
     pct = lambda n: round(100.0 * n / tot, 1) if tot else 0.0
     os.makedirs(os.path.join(HERE, 'feeds'), exist_ok=True)
     for g in GKEYS:
+        bg = by[g]
+        if spec.get('sparse'):   # drop zero metrics to keep the many-metric crime feed small (the page reads missing as 0)
+            bg = {a: {p: {m: v for m, v in c.items() if v} for p, c in d.items()} for a, d in bg.items()}
         obj = {'generated': TODAY.isoformat(), 'dataset': name, 'source': spec['source'], 'data_through': data_through,
-               'geo': g, 'metric_fields': M, 'byArea': by[g], 'city': city, 'total_records': tot,
+               'geo': g, 'metric_fields': M, 'byArea': bg, 'city': city, 'total_records': tot,
                'unmapped_pct': pct(unm), 'outside_pct': pct(out[g]),
                'periods_note': 'YYYY = calendar year (latest year partial); YYYY-MM = last 25 months'}
         with open(os.path.join(HERE, 'feeds', f'{name}__{g}.json'), 'w') as f:

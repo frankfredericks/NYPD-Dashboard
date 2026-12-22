@@ -31,3 +31,17 @@ Months are cached in `.cache/geox.json`; `seed/geox_cache.json.gz` holds a commi
 Still precinct-only: CompStat crime history and rankings, domestic violence, CCRB, 311 resolution time, 911 response times and call-type mix, crash contributing factors.
 
 Shootings use `5ucz-vwe8` only (one row per incident, 2006–present). `833y-fsy8` is a victim-level copy of 2006–2024; summing both double-counted those years until Dec 2026.
+
+## Crime by any geography, timing, hate crimes, subway & bus, Get Involved
+
+| Script | Source | Output | Cadence |
+|---|---|---|---|
+| `refresh_geox.py` (`crime` spec) | NYPD Complaint Data `qgea-i56i` + `5uac-w243`, 2010–present (`CRIME_FIRST_YEAR`) | `feeds/crime__<geo>.json`: all crime, felony/misdemeanor/violation, each of the seven major felonies, petit larceny, misdemeanor assault, harassment, subway and bus crime (and the part with a victim) | quarterly source |
+| `refresh_crimex.py` | same complaints (12-month window) + MTA on data.ny.gov: stations `39hk-dx4f`, monthly ridership `ak4z-sape`, Major Felonies `yeek-jhmu`, workplace violence `2xh4-m2qk` | `feeds/crimehd__<geo>__<cat>.json` (hour × weekday per crime type), `feeds/transit.json` (stations with lines, areas, entries, crimes; MTA felony rates; transit-worker incidents) | recomputed when NYPD data moves; MTA series every run |
+| `refresh_civic.py` | NYPD Hate Crimes `bqiq-cu78`; Community Boards `ruf7-3wgc`; Council Members `uvw5-9znb` | `feeds/hate.json` (month, precinct, bias group/motive, law class — nothing finer exists), `feeds/involved.json` | every run |
+
+- The Crime tab has sections: Overview (crime trend, rankings, timing grid), Violence (homicides, shootings, domestic violence), Hate crimes, Police activity (arrests, CCRB).
+- Precinct view keeps CompStat (2000–present). Other geographies use complaint records placed by location; totals run within a few percent of CompStat.
+- Still precinct-only because the source has no location: CompStat history/rankings, domestic violence, CCRB, hate crimes (citywide is shown instead).
+- Subway station crime = complaints with premises "TRANSIT - NYC SUBWAY", assigned to the nearest station complex within 350 m (~97–99% matched). About 40% of 2025 subway complaints are fare evasion, so the default measure is crimes with a victim.
+- Get Involved: address search uses NYC Planning GeoSearch (`geosearch.planninglabs.nyc`) from the browser — the one runtime call to a non-dashboard service. Areas are found by point-in-polygon on `boundaries/web/*.geojson`. State/federal officials are linked, not named (new terms begin January 2027).
