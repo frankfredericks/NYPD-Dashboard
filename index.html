@@ -87,7 +87,15 @@ select{min-width:140px}
 .heat td.c{border-radius:3px;cursor:pointer}
 .heat td.c.on{outline:2px solid var(--gold);outline-offset:-1px}
 .heat tbody tr:nth-child(even){background:none}
-.hxlist{max-height:430px;overflow-y:auto;font-size:13px}
+.hxlist{max-height:560px;overflow-y:auto;font-size:13px;overscroll-behavior:contain;border:1px solid var(--line);border-radius:8px;padding:0 10px}
+@media(max-width:760px){.hxlist{max-height:70vh}}
+.rng{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}.rng select{min-width:0}
+.gloss{margin-top:10px;font-size:12.5px}.gloss>summary{cursor:pointer;font-weight:bold;color:var(--hd);list-style:none}
+.gloss>summary::before{content:'ⓘ ';}.gloss dl{margin:8px 0 0}.gloss dt{font-weight:bold;margin-top:6px;color:var(--ink)}.gloss dd{margin:2px 0 0;color:var(--mute)}
+.ctt{font-size:12.5px}.ctt td,.ctt th{white-space:normal;text-align:left}.ctt td.n{text-align:right;white-space:nowrap}
+.seg{display:flex;height:12px;border-radius:3px;overflow:hidden;min-width:120px;gap:2px}.seg span{display:block;height:100%}
+/* free OpenStreetMap tiles have no dark style: invert them for night mode */
+.map.darktiles .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.88) saturate(.55)}
 .hxlist ol{list-style:none;margin:0;padding:0}
 .hxlist li{padding:7px 2px;border-bottom:1px solid var(--line);line-height:1.45}
 .hxlist .m{color:var(--mute);font-size:12px}
@@ -218,7 +226,7 @@ select,button.btn,.themebtn,.ctl label,.tag{font-size:13px}
    </div>
    <div id="geo-311" hidden>
     <div id="gx311"></div>
-    <div class="card"><h2>Most common 311 requests</h2><div class="cap" id="gx311TypesCap"></div><div class="chartbox"><canvas id="gx311Types"></canvas></div><div id="gx311TypesStats" style="margin-top:10px"></div></div>
+    <div class="card"><h2>Most common 311 requests</h2><div class="cap" id="gx311TypesCap"></div><div class="chartbox"><canvas id="gx311Types"></canvas></div><div id="gx311TypesStats" style="margin-top:10px"></div><div id="gx311Gloss"></div></div>
     <div class="card"><div class="foot" id="gxFoot_t311"></div></div>
    </div>
    <div id="geo-911" hidden>
@@ -290,7 +298,6 @@ select,button.btn,.themebtn,.ctl label,.tag{font-size:13px}
     <div class="card"><h2>Homicides over time</h2><div class="cap" id="hxTrendCap"></div><div class="chartbox sm"><canvas id="hxTrend"></canvas></div><div id="hxTrendStats" style="margin-top:10px"></div></div>
     <div class="card"><h2>Incident list</h2><div class="cap" id="hxListCap"></div><div id="hxList" class="hxlist"></div></div>
    </div>
-   <div class="card"><div class="foot" id="hxFoot"></div></div>
   </div></div>
    <div class="row two">
    <div class="card">
@@ -324,8 +331,10 @@ select,button.btn,.themebtn,.ctl label,.tag{font-size:13px}
     <div class="card">
      <h2>Crash map</h2>
      <div class="cap" id="cxMapCap">Loading…</div>
+     <div class="toolbar"><label class="tag" for="cxPer">Time period</label><select id="cxPer"></select></div>
+     <div class="cap" style="margin:-4px 0 10px">Applies to this map and to the vehicle, timing and crash-type cards below.</div>
      <div class="toolbar"><label class="tag" for="cxShade">Shade areas by</label><select id="cxShade"><option value="crashes">Crashes</option><option value="inj">People injured</option><option value="kill">People killed</option><option value="ped">Pedestrians injured or killed</option><option value="cyc">Cyclists injured or killed</option></select>
-      <label class="tag chk"><input type="checkbox" id="cxFatal" checked> Fatal crashes (last 12 months)</label>
+      <label class="tag chk"><input type="checkbox" id="cxFatal" checked> Fatal crashes (selected period)</label>
       <label class="tag chk"><input type="checkbox" id="cxInj"> Injury crashes (last 30 days)</label></div>
      <div class="map" id="cxMap" role="region" aria-label="Map of crashes by area"></div>
      <div class="maplegend" id="cxLegend"></div>
@@ -337,9 +346,11 @@ select,button.btn,.themebtn,.ctl label,.tag{font-size:13px}
     </div>
     <div class="card"><h2>Serious injuries and deaths <span class="flag">▲ DOT SIRTA · quarterly</span></h2><div class="cap" id="sirCap"></div><div class="chartbox sm"><canvas id="sirChart"></canvas></div><div id="sirStats" style="margin-top:10px"></div><div class="foot" id="sirFoot"></div></div>
     <div class="row two">
-     <div class="card"><h2>Vehicles involved</h2><div class="cap" id="cxVehCap"></div><div class="chartbox sm"><canvas id="cxVeh"></canvas></div><div id="cxVehStats" style="margin-top:10px"></div></div>
+     <div class="card"><h2>Vehicles involved</h2><div class="cap" id="cxVehCap"></div><div class="chartbox"><canvas id="cxVeh"></canvas></div><div id="cxVehStats" style="margin-top:10px"></div></div>
      <div class="card"><h2>When crashes happen</h2><div class="cap" id="cxHdCap"></div><div id="cxHeat" class="heat"></div><div id="cxHdStats" style="margin-top:8px"></div><div class="chartbox xs"><canvas id="cxMoy"></canvas></div><div id="cxMoyStats" style="margin-top:6px"></div></div>
     </div>
+    <div class="card"><h2>Who crashed into whom</h2><div class="cap" id="cxCtCap"></div><div class="chartbox"><canvas id="cxCt"></canvas></div><div id="cxCtStats" style="margin-top:10px"></div>
+     <h2 style="margin-top:16px;font-size:15px">Who had a contributing factor recorded</h2><div class="cap" id="cxCitCap"></div><div class="tablewrap" id="cxCit"></div><div class="foot" id="cxCitFoot"></div></div>
     <div class="card"><div class="foot" id="cxFoot"></div></div>
    </div></div>
    <div class="row two">
@@ -367,7 +378,7 @@ select,button.btn,.themebtn,.ctl label,.tag{font-size:13px}
    <div class="card">
     <h2>311 complaint mix</h2>
     <div class="cap" id="c311PieCap">Share of top complaint types — precinct level</div>
-    <div class="chartbox sm"><canvas id="c311pie"></canvas></div>
+    <div class="chartbox"><canvas id="c311pie"></canvas></div><div id="c311Gloss"></div>
     <div class="foot">Source: NYC 311 Service Requests (2020–present), counted by the police precinct 311 records on each request.</div>
    </div>
    <div class="card"><h2>311 resolution time</h2><div class="cap">Average calendar days from request to closure (same-day = 0; current year shown once complete) — precinct vs citywide (all agencies combined; a mix of fast NYPD and slow housing/DOT closures)</div><div class="chartbox sm"><canvas id="wait311"></canvas></div><div id="wait311Stats" style="margin-top:10px"><span class="loadnote">Loads after the scheduled refresh computes it.</span></div><div class="foot">Source: NYC 311 (created → closed). Computed by the scheduled refresh; ZIP area-weighted to precincts.</div></div>
@@ -382,12 +393,12 @@ select,button.btn,.themebtn,.ctl label,.tag{font-size:13px}
    <div class="card"><h2>911 response time</h2><div class="cap">Average minutes from call entry to first officer on scene · precinct vs citywide · middle-50% band · lower is faster</div><div class="toolbar"><label class="tag" for="respcls">Call priority</label><select id="respcls"><option value="critical">Critical (e.g. shots fired, robbery in progress)</option><option value="serious">Serious</option><option value="noncritical">Non-critical</option></select></div><div class="chartbox sm"><canvas id="resp"></canvas></div><div id="respStats" style="margin-top:10px"></div><div class="foot" id="respFoot" style="margin-top:6px"></div></div>
    <div class="row two">
     <div class="card"><h2>911 calls — last 12 months</h2><div class="cap">Per 1,000 residents · precinct vs citywide · middle-50% band</div><div class="chartbox sm"><canvas id="n911Mo"></canvas></div><div id="n911MoStats" style="margin-top:10px"></div></div>
-    <div class="card"><h2>911 calls by type</h2><div class="cap" id="n911PieCap">Top call types in the last 12 months</div><div class="chartbox sm"><canvas id="n911pie"></canvas></div><div id="n911pieStats" style="margin-top:10px"></div></div>
+    <div class="card"><h2>911 calls by type</h2><div class="cap" id="n911PieCap">Top call types in the last 12 months</div><div class="chartbox"><canvas id="n911pie"></canvas></div><div id="n911pieStats" style="margin-top:10px"></div><div id="n911Gloss"></div></div>
    </div>
    <div class="foot">Source: NYPD Calls for Service (CAD), 2018–present. Call volume reflects demand/dispatch, not crime.</div>
   </div>
 
- <div class="card"><div class="foot" id="foot"></div></div>
+ <div class="card"><div class="foot" id="foot"></div><div class="foot" id="hxFoot" style="margin-top:8px"></div></div>
 </div>
 
 <div id="tip" role="tooltip"></div>
@@ -888,10 +899,12 @@ async function render311(){const el=document.getElementById('c311Stats');el.inne
  el.innerHTML=`<div class="statline">${st.ly}: <b>${f1(st.r)}</b>/1,000 vs <b>${f1(st.cityr)}</b> city · <span class="pill">#${st.rank} of 76</span></div>`;
  const ly=years[years.length-1];const d=j.byPrecinct[String(P)]||{types:{}};
  const labels=[],vals=[];(j.topTypes||[]).forEach(t=>{const v=(d.types&&d.types[t]&&d.types[t][ly])?+d.types[t][ly]:0;if(v>0){labels.push(titleCase(t));vals.push(v);}});
- const palette=['#0B2E6B','#C9A227','#2E7D5B','#7C8DB5','#B23A2E','#2E4A7F','#A9B4CC','#5B8C5A','#D98C5F','#6B5B95','#8A6D12','#3A7CA5'];
- if(charts.c311pie)charts.c311pie.destroy();
- charts.c311pie=new Chart(document.getElementById('c311pie'),{type:'doughnut',data:{labels,datasets:[{data:vals,backgroundColor:palette.slice(0,labels.length),borderColor:css('--card'),borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{color:css('--ink'),font:{weight:'bold',size:13},boxWidth:14,padding:8}}}}});
- document.getElementById('c311PieCap').textContent='Share of top complaint types in '+ly+(ly===new Date().getFullYear()?' (to date)':'')+' — Precinct '+P;}
+ const raw=(j.topTypes||[]).filter(t=>((d.types&&d.types[t]&&d.types[t][ly])?+d.types[t][ly]:0)>0),all=totOf(P,ly),shown=vals.reduce((x,y)=>x+y,0);
+ {const ord=labels.map((l,i)=>i).sort((x,y)=>vals[y]-vals[x]);const L2=ord.map(i=>labels[i]),V2=ord.map(i=>vals[i]);labels.length=0;vals.length=0;labels.push(...L2);vals.push(...V2);}
+ let oi=null;if(all>shown){labels.push('All other types');vals.push(all-shown);oi=labels.length-1;}
+ drawPie('c311pie',labels,vals,{total:all||shown,otherIdx:oi});
+ document.getElementById('c311PieCap').textContent='Share of all 311 complaints in '+ly+(ly===new Date().getFullYear()?' (to date)':'')+', by type — Precinct '+P;
+ setHTML('c311Gloss',glossHTML(raw.map(t=>[titleCase(t),def311(t)]),'What these complaint types mean'));}
 async function loadMonthlyLive(){const since=new Date();since.setMonth(since.getMonth()-25);const iso=since.toISOString().slice(0,10);
  const q=d=>soql(d,'$select=date_trunc_ym(cmplnt_fr_dt) as ym,law_cat_cd,count(1) as n&$where='+encodeURIComponent('addr_pct_cd='+P+" AND cmplnt_fr_dt>'"+iso+"'")+'&$group=ym,law_cat_cd&$limit=5000');
  const [h,y]=await Promise.all([q(DS.cmpH),q(DS.cmpY)]);if(!h&&!y){document.getElementById('mvEmpty').innerHTML='The monthly view loads on the hosted site (this preview can’t fetch external data).';return;}
@@ -968,9 +981,74 @@ function callNote(labels,vals){const tot=vals.reduce((a,b)=>a+(+b||0),0),pi=labe
 const PIE=['#0B2E6B','#C9A227','#2E7D5B','#7C8DB5','#B23A2E','#2E4A7F','#A9B4CC','#5B8C5A','#D98C5F','#6B5B95','#8A6D12','#3A7CA5'];
 const PIE_SKIP=new Set(['DOES NOT APPLY','UNSPECIFIED','']);
 function cleanPie(rows,pf){const L=[],V=[];rows.forEach(r=>{const raw=String(r.t||'').trim();if(PIE_SKIP.has(raw.toUpperCase()))return;L.push(pf?pf(raw):raw);V.push(+r.n);});return {labels:L,vals:V};}
-function drawPie(cid,labels,vals){if(charts[cid])charts[cid].destroy();
- charts[cid]=new Chart(document.getElementById(cid),{type:'doughnut',data:{labels,datasets:[{data:vals,backgroundColor:PIE.slice(0,labels.length),borderColor:css('--card'),borderWidth:2}]},
-  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{color:css('--ink'),font:{weight:'bold',size:13},boxWidth:14,padding:8}},tooltip:{callbacks:{label:function(ctx){const v=ctx.parsed||0,tot=ctx.dataset.data.reduce((a,b)=>a+(+b||0),0);return ' '+ctx.label+': '+v.toLocaleString()+' ('+(tot?(v/tot*100).toFixed(1):0)+'%)';}}}}}});}
+function drawPie(cid,labels,vals,o){o=o||{};if(charts[cid])charts[cid].destroy();const tot=o.total||vals.reduce((a,b)=>a+(+b||0),0);
+ const pct=v=>tot?(v/tot*100):0,pal=PIE.slice(0,labels.length);if(o.otherIdx!=null)pal[o.otherIdx]=css('--line');
+ charts[cid]=new Chart(document.getElementById(cid),{type:'doughnut',data:{labels,datasets:[{data:vals,backgroundColor:pal,borderColor:css('--card'),borderWidth:2}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:window.innerWidth<760?'bottom':'right',labels:{color:css('--ink'),font:{weight:'bold',size:12},boxWidth:12,padding:7,
+   generateLabels:ch=>Chart.overrides.doughnut.plugins.legend.labels.generateLabels(ch).map((l,i)=>Object.assign(l,{text:(pct(vals[i])<1?'<1':Math.round(pct(vals[i])))+'%  '+labels[i]}))}},
+   tooltip:{callbacks:{label:ctx=>' '+ctx.label+': '+(ctx.parsed||0).toLocaleString()+' ('+f1(pct(ctx.parsed||0))+'%)'}}}}});}
+// ---- plain-language definitions for 311 complaint types and 911 call types (shown in a collapsed "What these mean" box) ----
+function glossHTML(pairs,title){const seen=new Set(),items=pairs.filter(([t,d])=>d&&!seen.has(t)&&seen.add(t));
+ return items.length?`<details class="gloss"><summary>${esc(title)}</summary><dl>${items.map(([t,d])=>`<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join('')}</dl></details>`:'';}
+const D311={'illegal parking':'A car parked illegally: at a hydrant, bus stop or crosswalk, double-parked, in a bike lane, or without a required permit. Sent to NYPD.',
+ 'noise - residential':'Loud music, parties, banging or shouting from an apartment or house. Sent to NYPD.',
+ 'heat/hot water':'A tenant reports no heat or hot water. Landlords must provide heat Oct 1 – May 31 and hot water all year. Sent to the housing agency (HPD).',
+ 'blocked driveway':'A vehicle blocking a driveway. Sent to NYPD.',
+ 'noise - street/sidewalk':'Loud music, talking or other noise outdoors on a street or sidewalk. Sent to NYPD.',
+ 'noise - commercial':'Noise from a bar, club, restaurant, store or other business. Sent to NYPD.',
+ 'noise - vehicle':'Car alarms, honking, loud engines or music from a vehicle. Sent to NYPD.',
+ 'noise':'Construction and building noise handled by the environmental agency (DEP): jackhammers, after-hours work, alarms, air conditioners.',
+ 'unsanitary condition':'Pests, mold, garbage or sewage in an apartment building that the landlord must fix. Sent to HPD.',
+ 'plumbing':'Leaks, broken pipes or fixtures, or no water in an apartment. Sent to HPD.',
+ 'paint/plaster':'Peeling paint or damaged walls/ceilings in an apartment (a lead risk in older buildings). Sent to HPD.',
+ 'door/window':'Broken apartment or building doors, windows or locks. Sent to HPD.','water leak':'Water leaking inside an apartment. Sent to HPD.',
+ 'electric':'Electrical problems in an apartment: no power, exposed wiring, broken outlets. Sent to HPD.','general':'Other apartment-maintenance problems (cabinets, garbage chutes, etc.). Sent to HPD.',
+ 'flooring/stairs':'Broken floors or stairs in an apartment building. Sent to HPD.','appliance':'A landlord-supplied stove or fridge that doesn’t work. Sent to HPD.',
+ 'elevator':'A broken or unsafe elevator. Sent to the buildings department (DOB) or HPD.',
+ 'street condition':'Potholes, cave-ins or damaged road surfaces. Sent to the transportation department (DOT).',
+ 'sidewalk condition':'Broken or uneven sidewalk. Sent to DOT.','street light condition':'A street light that is out, flickering or damaged. Sent to DOT.',
+ 'traffic signal condition':'A broken traffic light or pedestrian signal. Sent to DOT.',
+ 'abandoned vehicle':'A vehicle that appears abandoned on the street. Sent to NYPD.','derelict vehicles':'A junked vehicle (no plates, wrecked) left on the street. Sent to Sanitation.',
+ 'water system':'Water-main breaks, hydrant problems, low pressure or no water. Sent to DEP.','water maintenance':'Hydrant and water-main maintenance requests. Sent to DEP.',
+ 'sewer':'Sewer backups and clogged catch basins. Sent to DEP.','dirty condition':'Litter, dirty sidewalks or lots, overflowing baskets. Sent to Sanitation (DSNY).',
+ 'snow or ice':'Unplowed streets or unshoveled sidewalks. Sent to Sanitation.','illegal dumping':'Trash or debris dumped on a street or lot. Sent to Sanitation.',
+ 'missed collection':'Trash or recycling that wasn’t picked up. Sent to Sanitation.','encampment':'A homeless encampment on public property. Sent to NYPD.',
+ 'homeless person assistance':'A request for outreach workers to help a homeless person. Sent to Homeless Services (DHS).',
+ 'damaged tree':'A street or park tree that is damaged, fallen or has hanging limbs. Sent to Parks.','overgrown tree/branches':'Branches blocking signs, lights or sidewalks. Sent to Parks.',
+ 'general construction/plumbing':'Building work without permits or done unsafely. Sent to DOB.','building/use':'A building used illegally (e.g. an illegal conversion). Sent to DOB.',
+ 'rodent':'Rats or mice seen outdoors or in a building. Sent to the health department.','non-emergency police matter':'Police matters that aren’t emergencies (e.g. trespassing, loitering). Sent to NYPD.',
+ 'vendor enforcement':'Unlicensed or obstructive street vendors. Sent to NYPD.','obstruction':'Objects blocking a street or sidewalk. Sent to DOT or NYPD.',
+ 'consumer complaint':'A complaint about a business’s sales practices. Sent to the consumer-protection agency (DCWP).','graffiti':'Graffiti on a building or public property.',
+ 'drug activity':'Suspected drug dealing or use. Sent to NYPD.','illegal fireworks':'Fireworks being set off. Sent to NYPD.','panhandling':'Aggressive begging. Sent to NYPD.',
+ 'traffic':'Traffic problems for NYPD, such as congestion, drag racing or blocked intersections.','for hire vehicle complaint':'A complaint about an Uber/Lyft-type or car-service driver. Sent to TLC.',
+ 'taxi complaint':'A complaint about a yellow or green taxi driver. Sent to TLC.','maintenance or facility':'Problems with a park facility, such as broken equipment or dirty restrooms. Sent to Parks.',
+ 'illegal posting':'Flyers or signs posted illegally.','animal-abuse':'Mistreatment of an animal. Sent to NYPD.','lead':'Lead hazards, often peeling paint where children live. Sent to the health department.'};
+function def311(t){return D311[String(t||'').toLowerCase().trim()]||'';}
+const D911=[[/^VISIBILITY PATROL: ?DIRECTED/,'Police-initiated: officers assigned to patrol a specific spot NYPD has flagged (a "hot spot"). Not a call from the public.'],
+ [/^VISIBILITY PATROL: ?FAMILY\/HOME VISIT/,'Police-initiated: follow-up visits to households with past domestic incidents.'],
+ [/^VISIBILITY PATROL: ?INTERIOR/,'Police-initiated: officers patrolling the inside of buildings, mostly public-housing (NYCHA) stairwells and halls.'],
+ [/^VISIBILITY PATROL: ?PUBLIC\/PRIVATE EDUCATIONAL/,'Police-initiated: patrol at a school.'],[/^VISIBILITY PATROL/,'Police-initiated: an assigned patrol, not a call from the public.'],
+ [/^STATION INSPECTION/,'Police-initiated: transit officers checking a subway station.'],[/^TRAIN RUN/,'Police-initiated: officers riding or sweeping subway trains.'],
+ [/^TRAIN ORDER MAINTENANCE/,'Police-initiated: officers clearing trains at the end of the line (TOMS).'],[/^TRANSIT PATROL/,'Police-initiated: patrol officers checking the subway.'],
+ [/^HOUSE OF WORSHIP/,'Police-initiated: officers checking on a church, mosque, synagogue or temple.'],[/^COMMUNITY TIME|^COMMUNITY EVENT/,'Police-initiated: officer time set aside for community engagement.'],
+ [/^YOUTH HOME VISIT/,'Police-initiated: visits to young people’s homes as follow-up.'],[/^ALL OUT DIRECTED/,'Police-initiated: an all-hands deployment to an area.'],
+ [/CALLS FOR HELP/,'Someone heard screaming, a person calling for help or other signs of distress; police go to check.'],
+ [/SERIOUS ?OTHER|SERIOUS\/OTHER/,'A report of something that may be a serious crime but doesn’t fit another code; police investigate.'],
+ [/SUSP VEHICLE/,'A caller reports a vehicle that seems suspicious (e.g. someone sitting in it for hours, possibly stolen).'],
+ [/SUSP PERSON|PROWLER/,'A caller reports a person acting suspiciously (e.g. trying door handles).'],
+ [/^SEE COMPLAINANT/,'A caller wants to report something to an officer in person — often a past crime, a lost item or a dispute.'],
+ [/^QUALITY OF LIFE/,'Non-emergency conditions such as noise, drinking or disorder.'],
+ [/^AMBULANCE CASE: ?EDP/,'“EDP” is NYPD’s term for an emotionally disturbed person: someone in a mental-health crisis. Police respond alongside EMS.'],
+ [/^AMBULANCE CASE: ?UNCONSCIOUS/,'A person unconscious or unresponsive; police respond with EMS.'],[/^AMBULANCE CASE: ?SERIOUS/,'A serious medical emergency; police respond with EMS.'],
+ [/^AMBULANCE CASE: ?INJURY/,'Someone injured; police respond with EMS.'],[/^VERIFY AMB/,'Police sent to check whether an ambulance is needed.'],
+ [/^DISPUTE: ?FAMILY/,'An argument or fight between family or household members (domestic).'],[/^DISPUTE/,'An argument or fight between people.'],
+ [/^ALARMS/,'A burglar alarm went off; most turn out to be false alarms.'],
+ [/^VEHICLE ACCIDENT: ?SPECIAL CONDITION/,'A crash without a reported injury (property damage, blocked road, etc.).'],[/^VEHICLE ACCIDENT: ?INJURY/,'A crash with someone hurt.'],
+ [/^DISORDERLY/,'A person behaving disruptively or threateningly.'],[/HARASSMENT/,'Harassment happening now.'],[/TRESPASS/,'Someone in a place they aren’t allowed, happening now.'],
+ [/^OTHER CRIMES \(IN PROGRESS\)/,'Another crime reported as happening now.'],[/^LARCENY \(PAST\)/,'A theft that already happened.'],[/^LARCENY \(IN PROGRESS\)/,'A theft happening now.'],
+ [/^TRAFFIC SAFETY/,'Traffic-safety assignments and hazards.'],[/^TRAFFIC\/PARKING/,'A traffic or parking problem.']];
+function def911(t){const u=String(t||'').toUpperCase().replace(/\s+/g,' ').trim(),r=D911.find(x=>x[0].test(u));if(!r)return '';
+ const loc=/LTD ACC HWY/.test(u)?' (On a highway.)':/\/TRANSIT/.test(u)?' (In the subway.)':/\/INSIDE/.test(u)?' (Indoors.)':/\/OUTSIDE/.test(u)?' (Outdoors.)':'';return r[1]+loc;}
 function pctZips(){return Object.keys(XWALK).filter(z=>XWALK[z].some(a=>a[0]===P));}
 
 async function renderShootMonthly(){const el=document.getElementById('shootMoStats');if(el)el.innerHTML='<span class="loadnote">Loading…</span>';if(!cache.shootMo)cache.shootMo=await fetchJSON('shootings_monthly.json')||await liveMonthlyPct([DS.shootY],'occur_date','precinct');monthlyBand('shootMo','shootMoStats',cache.shootMo,1e5,'/100k');}
@@ -1024,7 +1102,8 @@ async function render911(){const el=document.getElementById('n911Stats');el.inne
 async function render911Monthly(){const el=document.getElementById('n911MoStats');if(el)el.innerHTML='<span class="loadnote">Loading…</span>';if(!cache.n911Mo)cache.n911Mo=await fetchJSON('n911_monthly.json')||await liveMonthlyPct([DS.cadH,DS.cadY],'create_date','nypd_pct_cd');
  const pi=EXCL_PI?await loadPI():null;monthlyBand('n911Mo','n911MoStats',(pi&&cache.n911Mo)?subMonth(cache.n911Mo,pi.mo):cache.n911Mo,1000,'/1k');}
 async function render911Pie(){const el=document.getElementById('n911pieStats');el.innerHTML='<span class="loadnote">Loading…</span>';
- {const j=await fetchJSON('n911_types.json');if(j&&j.byPrecinct&&j.byPrecinct[String(P)]){const rows=j.byPrecinct[String(P)].filter(r=>!(EXCL_PI&&isPoliceInit(r.t))).slice(0,8);const cp=cleanPie(rows,prettyCall);drawPie('n911pie',cp.labels,cp.vals);document.getElementById('n911PieCap').textContent=(EXCL_PI?'Calls from the public':'What police were sent to')+' — top types, last 12 months, Precinct '+P;el.innerHTML=callNote(cp.labels,cp.vals);return;}}
+ {const j=await fetchJSON('n911_types.json');if(j&&j.byPrecinct&&j.byPrecinct[String(P)]){const rows=j.byPrecinct[String(P)].filter(r=>!(EXCL_PI&&isPoliceInit(r.t))).slice(0,8);const cp=cleanPie(rows,prettyCall);drawPie('n911pie',cp.labels,cp.vals);document.getElementById('n911PieCap').textContent=(EXCL_PI?'Calls from the public':'What police were sent to')+' — share of the top '+cp.labels.length+' call types, last 12 months, Precinct '+P;el.innerHTML=callNote(cp.labels,cp.vals);
+  setHTML('n911Gloss',glossHTML(rows.filter(r=>!PIE_SKIP.has(String(r.t||'').trim().toUpperCase())).map(r=>[prettyCall(r.t),def911(r.t)]),'What these call types mean'));return;}}
  const r=await soql(DS.cadH,'$select=typ_desc as t, count(1) as n&$where='+encodeURIComponent('nypd_pct_cd='+P+" AND create_date>'"+yr1Since()+"' AND typ_desc IS NOT NULL")+'&$group=typ_desc&$order=n desc&$limit=8')
    || await soql(DS.cadY,'$select=typ_desc as t, count(1) as n&$where='+encodeURIComponent('nypd_pct_cd='+P+" AND create_date>'"+yr1Since()+"' AND typ_desc IS NOT NULL")+'&$group=typ_desc&$order=n desc&$limit=8');
  if(!r||!r.length){el.innerHTML='<span class="loadnote">Couldn’t load 911 call types — works on the hosted site.</span>';return;}
@@ -1176,7 +1255,7 @@ function placeExtras(){const on=GEO!=='precinct';
  const cs=document.getElementById(on?'cxSlotG':'cxSlotP'),hs=document.getElementById(on?'hxSlotG':'hxSlotP');
  if(cx&&cs&&cx.parentNode!==cs)cs.appendChild(cx);if(hx&&hs&&hx.parentNode!==hs)hs.appendChild(hx);
  const gc=document.getElementById('geo-crime');if(gc)gc.hidden=!(on&&activeTab==='crime');}
-function queueExtras(){if(xQueued)return;xQueued=true;setTimeout(()=>{xQueued=false;renderExtras();},0);}
+function queueExtras(){const hf=document.getElementById('hxFoot');if(hf)hf.hidden=activeTab!=='crime';if(xQueued)return;xQueued=true;setTimeout(()=>{xQueued=false;renderExtras();},0);}
 async function renderExtras(){placeExtras();
  if(!XIDX){const [ix,pop]=await Promise.all([fetchJSON('boundaries/index.json'),fetchJSON('boundaries/population.json')]);XIDX=ix;XPOP=pop;}
  if(!XIDX||!XPOP){['cxMapCap','hxCap'].forEach(id=>setHTML(id,'<span class="loadnote">Loads after the scheduled data refresh runs.</span>'));return;}
@@ -1194,9 +1273,10 @@ function getMap(id){let m=LMAP[id];if(m)return m;
  const map=L.map(id,{preferCanvas:true,scrollWheelZoom:false,zoomSnap:.25,attributionControl:true}).setView([40.705,-73.95],10);
  m=LMAP[id]={map,tiles:null,dark:null,shade:null,pts:L.layerGroup().addTo(map),fitKey:''};
  map.on('focus',()=>map.scrollWheelZoom.enable());map.on('blur',()=>map.scrollWheelZoom.disable());return m;}
-function setTiles(m){const d=isDarkUI();if(m.tiles&&m.dark===d)return;if(m.tiles)m.map.removeLayer(m.tiles);
- m.tiles=L.tileLayer('https://{s}.basemaps.cartocdn.com/'+(d?'dark_all':'light_all')+'/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:19,
-  attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'}).addTo(m.map);m.dark=d;}
+function setTiles(m){const d=isDarkUI();m.map.getContainer().classList.toggle('darktiles',d);if(m.tiles)return;
+ // CARTO basemaps now require an API key (keyless tiles show "API KEY REQUIRED"); OpenStreetMap's own tiles need none.
+ m.tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,
+  attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(m.map);m.dark=d;}
 async function prepMap(id,capId){if(!(await loadLeaflet())){setHTML(capId,'<span class="loadnote">The map library couldn’t load (offline or blocked). Charts below still work.</span>');return null;}
  const m=getMap(id);setTiles(m);m.map.invalidateSize();return m;}
 // choropleth or plain outlines; clicking an area selects it for the whole dashboard
@@ -1227,13 +1307,62 @@ async function renderCrashX(seq){const [g,a]=curGeo(),lab=xLabel(g,a),pop=xPop(g
  const [col,cx,sir]=await Promise.all([fetchJSON('feeds/collisions__'+g+'.json'),fetchJSON('feeds/crashx__'+g+'.json'),fetchJSON('feeds/sirta__'+g+'.json')]);
  if(seq!==XSEQ)return;
  try{renderModes(col,g,a,lab,pop,low);}catch(e){console.error(e);}
- try{renderVeh(cx,a,lab);}catch(e){console.error(e);}
- try{renderHeat(cx,a,lab);}catch(e){console.error(e);}
+ let pj=null;try{pj=await cxPeriod(cx,g);}catch(e){console.error(e);}if(seq!==XSEQ)return;window.CXPJ=pj;
+ try{renderVeh(pj,a,lab);}catch(e){console.error(e);}
+ try{renderHeat(pj,a,lab);}catch(e){console.error(e);}
+ try{renderCrashTypes(pj,a,lab);}catch(e){console.error(e);}
  try{renderSirta(sir,g,a,lab,pop,low);}catch(e){console.error(e);}
- const fw=cx&&cx.window?fmtMonth(cx.window[0])+' – '+fmtMonth(cx.window[1]):'';
- setHTML('cxFoot',`Source: NYPD Motor Vehicle Collisions (h9gi-nx95), refreshed nightly; crashes are placed in an area by their reported location${col?' ('+col.unmapped_pct+'% have no usable location and are counted citywide only)':''}. Vehicle mix and timing cover the last 12 complete months${fw?' ('+esc(fw)+')':''}. Per-capita rates use 2020 Census population. Serious injuries come from a separate NYC DOT dataset, updated quarterly, and are never mixed into the nightly NYPD series.`);
- await renderCrashMap(col,g,a,seq);}
+ const fw=pj?pj.plabel:'';
+ setHTML('cxFoot',`Source: NYPD Motor Vehicle Collisions (h9gi-nx95), refreshed nightly; crashes are placed in an area by their reported location${col?' ('+col.unmapped_pct+'% have no usable location and are counted citywide only)':''}. Map, vehicle mix, timing and crash types cover the period you choose above${fw?' (now '+esc(fw)+')':''}; years before 2016 aren’t included. Per-capita rates use 2020 Census population. Serious injuries come from a separate NYC DOT dataset, updated quarterly, and are never mixed into the nightly NYPD series.`);
+ await renderCrashMap(col,g,a,seq,pj);}
 
+// ---- crash period: last 12 months (base feed) or any range of calendar years (per-year feeds summed) ----
+const CT_LABEL={'Car':'Car/SUV/van','Truck/bus':'Truck/bus','Motorcycle':'Motorcycle','E-bike/scooter':'E-bike/scooter','Bicycle':'Bicycle','Other':'Unknown vehicle'};
+const CT_PARTY={'Car':'driver','Truck/bus':'truck/bus driver','Motorcycle':'motorcyclist','E-bike/scooter':'e-bike/scooter rider','Bicycle':'cyclist','Other':'other vehicle'};
+function ctName(k){return k.replace(/^(.+?) (vs|alone)\b/,(m,a,b)=>(CT_LABEL[a]||a)+' '+b).replace(/ vs (.+)$/,(m,b)=>' vs '+(b==='pedestrian'?'pedestrian':(CT_LABEL[b]||b))).replace(/ alone$/,' alone (no other vehicle)');}
+function cxBlank(){return {n:0,hd:new Array(168).fill(0),vt:{},ct:{}};}
+function cxAdd(d,o){if(!o)return;d.n+=o.n||0;(o.hd||[]).forEach((v,i)=>d.hd[i]+=v);for(const k in o.vt||{})d.vt[k]=(d.vt[k]||0)+o.vt[k];
+ for(const k in o.ct||{}){const t=d.ct[k]||(d.ct[k]=[0,0,0,0,0]);o.ct[k].forEach((v,i)=>t[i]+=v);}}
+function cxYearsOf(cx){return (cx&&cx.years||[]).slice();}
+function cxYearLabel(cx){const th=String(cx&&cx.data_through||''),ty=+th.slice(0,4),tm=+th.slice(5,7);return y=>y===ty&&!(tm===12&&+th.slice(8,10)>=30)?y+' (to '+MONTHS3[tm-1]+' '+(+th.slice(8,10))+')':String(y);}
+// -> {plabel, city, byArea (each with moy from the base feed), window(for points), years}
+async function cxPeriod(cx,g){if(!cx)return null;const ys=cxYearsOf(cx);
+ rngBuild('cxPer',ys,{k:cx.data_through,presets:[3,5],presetLabel:(n,y)=>y[n-1]+'–'+cxYearLabel(cx)(y[0]),yearLabel:cxYearLabel(cx),onChange:()=>queueExtras()});
+ const r=rngGet('cxPer',ys),moyOf=id=>((cx.byArea[id]||{}).moy)||new Array(12).fill(0);
+ if(r.kind==='last12'){const by={};for(const id in cx.byArea)by[id]=cx.byArea[id];
+  return {plabel:fmtMonth(cx.window[0])+' – '+fmtMonth(cx.window[1]),city:cx.city,byArea:by,moy_years:cx.moy_years,from:cx.window[0]+'-01',to:cx.data_through,r,veh_cats:cx.veh_cats};}
+ const yrs=[];for(let y=r.from;y<=r.to;y++)if(ys.includes(y))yrs.push(y);
+ const files=await Promise.all(yrs.map(y=>fetchJSON('feeds/crashx__'+g+'__'+y+'.json')));
+ if(files.some(f=>!f))return null;
+ const city=cxBlank(),by={};files.forEach(f=>{cxAdd(city,f.city);for(const id in f.byArea)cxAdd(by[id]||(by[id]=cxBlank()),f.byArea[id]);});
+ city.moy=cx.city.moy;for(const id in by)by[id].moy=moyOf(id);
+ const yl=cxYearLabel(cx);
+ return {plabel:yrs[0]===yrs[yrs.length-1]?yl(yrs[0]):yrs[0]+'–'+yl(yrs[yrs.length-1]),city,byArea:by,moy_years:cx.moy_years,from:yrs[0]+'-01-01',to:yrs[yrs.length-1]+'-12-31',r,yrs,veh_cats:cx.veh_cats};}
+
+function renderCrashTypes(pj,a,lab){
+ if(!pj){setHTML('cxCtStats','<span class="loadnote">Loads after the scheduled refresh runs.</span>');killChart('cxCt');setHTML('cxCit','');return;}
+ const ar=(pj.byArea[a]||{}).ct||{},c=pj.city.ct||{},tot=o=>Object.values(o).reduce((s,v)=>s+v[0],0),ta=tot(ar),tc=tot(c);
+ if(!ta){setHTML('cxCtStats','<span class="loadnote">No crashes recorded here in this period.</span>');killChart('cxCt');setHTML('cxCit','');return;}
+ const keys=Object.keys(ar).sort((x,y)=>ar[y][0]-ar[x][0]).slice(0,10),sh=(o,k,t)=>t&&o[k]?o[k][0]/t*100:0;
+ drawBars('cxCt',keys.map(ctName),[{label:lab,data:keys.map(k=>sh(ar,k,ta)),backgroundColor:css('--focus'),borderRadius:3,barPercentage:.8},
+  {label:'Citywide',data:keys.map(k=>sh(c,k,tc)),backgroundColor:css('--steel')+'66',borderRadius:3,barPercentage:.8}],{horiz:true,fmt:v=>f1(v)+'% of crashes'});
+ setTxt('cxCtCap','Share of crashes by the vehicles involved (first two listed in the police report) — '+lab+' vs citywide · '+pj.plabel);
+ const mix=keys.filter(k=>/ vs /.test(k)&&!/vs pedestrian/.test(k)&&k.split(' vs ')[0]!==k.split(' vs ')[1]);
+ const top=keys[0];setHTML('cxCtStats',`<div class="statline"><b>${ta.toLocaleString()}</b> crashes · most common: <b>${esc(ctName(top))}</b> (${f1(sh(ar,top,ta))}% vs ${f1(sh(c,top,tc))}% city)</div>`);
+ // factor table: mixed pairs + pedestrian + single-vehicle rows with at least 10 crashes
+ const P=x=>x[0]?x.map(v=>v/x[0]*100):[0,0,0,0,0],cols=modeCols(),grey=isDarkUI()?'#56627d':'#c4ccda';
+ const rows=Object.keys(ar).filter(k=>ar[k][0]>=10&&(!/ vs /.test(k)||/vs pedestrian/.test(k)||k.split(' vs ')[0]!==k.split(' vs ')[1])).sort((x,y)=>ar[y][0]-ar[x][0]).slice(0,10);
+ const bar=(segs)=>`<div class="seg" role="img" aria-label="${esc(segs.map(s=>s[2]+' '+Math.round(s[0])+'%').join(', '))}">${segs.map(s=>s[0]>0?`<span style="width:${s[0]}%;background:${s[1]}" title="${esc(s[2])}: ${f1(s[0])}%"></span>`:'').join('')}</div>`;
+ const html=rows.map(k=>{const v=P(ar[k]);let txt,segs;
+  const sw=c=>`<span class="sw" style="display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:3px;background:${c}"></span>`;
+  if(/vs pedestrian| alone$/.test(k)){const who=CT_PARTY[k.split(' ')[0]]||'driver';segs=[[v[1],cols[0],who[0].toUpperCase()+who.slice(1)],[v[4],grey,'none recorded']];}
+  else{const [A,B]=k.split(' vs '),pa=CT_PARTY[A]||A,pb=CT_PARTY[B]||B;
+   segs=[[v[1],cols[0],pa[0].toUpperCase()+pa.slice(1)+' only'],[v[3],cols[2],'both'],[v[2],cols[1],pb+' only'],[v[4],grey,'neither']];}
+  txt=segs.map((x,i)=>`${sw(x[1])}${esc(x[2])} ${i===segs.length-1?Math.round(x[0])+'%':'<b>'+Math.round(x[0])+'%</b>'}`).join(' · ');
+  return `<tr><td>${esc(ctName(k))}</td><td class="n">${ar[k][0].toLocaleString()}</td><td>${bar(segs)}<div style="margin-top:3px">${txt}</div></td></tr>`;}).join('');
+ setHTML('cxCit',rows.length?`<table class="ctt"><thead><tr><th>Crash type</th><th>Crashes</th><th>Factor recorded for…</th></tr></thead><tbody>${html}</tbody></table>`:'<span class="loadnote">Too few crashes of each type in this period.</span>');
+ setTxt('cxCitCap','For each crash, the reporting officer can record a contributing factor (e.g. unsafe speed, failure to yield) for each vehicle — '+lab+' · '+pj.plabel);
+ setHTML('cxCitFoot',`This is the closest thing to “who was at fault” in the city data, and it is <b>not</b> a legal finding of fault: it is the officer’s judgment at the scene, often without witnesses. Pedestrians aren’t vehicles in this dataset, so their actions aren’t coded here — “none recorded” in a pedestrian crash means no factor was recorded for the driver. Recording practice changed over time: before about 2020 officers usually coded only the first vehicle, so “second party only” and “both” are undercounted in older years. Crashes involving three or more vehicles are classed by the first two. “Unknown vehicle” means the report lists a vehicle but not its type.`);}
 function lastFullYear(j){const gen=String(j.generated||''),cy=gen.slice(0,4);return Object.keys(j.city).filter(k=>k.length===4&&k<cy).sort().pop();}
 function renderModes(j,g,a,lab,pop,low){
  if(!j||!j.byArea){['cxInjStats','cxKillStats'].forEach(id=>setHTML(id,'<span class="loadnote">Crash data loads after the scheduled refresh runs.</span>'));killChart('cxInjMode');killChart('cxKillMode');return;}
@@ -1250,10 +1379,10 @@ function renderModes(j,g,a,lab,pop,low){
 
 function renderVeh(j,a,lab){
  if(!j||!j.byArea){setHTML('cxVehStats','<span class="loadnote">Loads after the scheduled refresh runs.</span>');killChart('cxVeh');return;}
- const ar=j.byArea[a]||{n:0,vt:{}},c=j.city,cats=(j.veh_cats||[]).filter(k=>k!=='Other / unknown'&&k!=='Car / SUV');
+ const ar=j.byArea[a]||{n:0,vt:{}},c=j.city,cats=(j.veh_cats||[]).filter(k=>k!=='Other / unknown');
  const sh=(o,k)=>o.n?(o.vt[k]||0)/o.n*100:0;cats.sort((x,y)=>sh(ar,y)-sh(ar,x));
  drawBars('cxVeh',cats,[{label:lab,data:cats.map(k=>sh(ar,k)),backgroundColor:css('--focus'),borderRadius:3,barPercentage:.8},{label:'Citywide',data:cats.map(k=>sh(c,k)),backgroundColor:css('--steel')+'66',borderRadius:3,barPercentage:.8}],{horiz:true,fmt:v=>f1(v)+'% of crashes'});
- setTxt('cxVehCap','Share of crashes involving at least one vehicle of each type (cars/SUVs, in most crashes, listed below the chart) · '+fmtMonth(j.window[0])+' – '+fmtMonth(j.window[1]));
+ setTxt('cxVehCap','Share of crashes involving at least one vehicle of each type · '+j.plabel);
  const top=cats.map(k=>[k,sh(ar,k)-sh(c,k)]).sort((x,y)=>Math.abs(y[1])-Math.abs(x[1]))[0];
  setHTML('cxVehStats',ar.n<30?`<span class="loadnote">Only ${ar.n} crashes in this area — shares are unreliable.</span>`:`<div class="statline"><b>${ar.n.toLocaleString()}</b> crashes · a car or SUV was involved in <b>${f1(sh(ar,'Car / SUV'))}%</b> (city ${f1(sh(c,'Car / SUV'))}%)${top?` · biggest difference from the city: <b>${esc(top[0].toLowerCase())}</b> ${f1(sh(ar,top[0]))}% vs ${f1(sh(c,top[0]))}%`:''}</div><div class="foot">A crash with several vehicle types counts once in each, so shares add up to more than 100%.</div>`);}
 
@@ -1266,7 +1395,7 @@ function renderHeat(j,a,lab){const el=document.getElementById('cxHeat');if(!el)r
   h+=`<td class="c" style="background:${k<0?'transparent':S[k]};${k<0?'box-shadow:inset 0 0 0 1px '+css('--line'):''}" title="${d} ${hrLabel(hr)}–${hrLabel((hr+1)%24)}: ${v} crash${v===1?'':'es'}"></td>`;}h+='</tr>';});
  el.innerHTML=h+'</tbody></table><div class="maplegend">'+['Fewest','','','','Most'].map((t,i)=>`<span><span class="sw" style="background:${S[i]}"></span>${t}</span>`).join('')+'</div><div class="statline" id="cxHeatPick" aria-live="polite"></div>';
  if(!el.dataset.tap){el.dataset.tap='1';el.addEventListener('click',e=>{const td=e.target.closest('td.c');if(!td)return;el.querySelectorAll('td.c.on').forEach(x=>x.classList.toggle('on',false));td.classList.add('on');setTxt('cxHeatPick',td.title);});}
- setTxt('cxHdCap','Crashes by hour and day of week — '+lab+' · '+fmtMonth(j.window[0])+' – '+fmtMonth(j.window[1])+' · tap or hover a cell for the count');
+ setTxt('cxHdCap','Crashes by hour and day of week — '+lab+' · '+j.plabel+' · tap or hover a cell for the count');
  let bi=0;hd.forEach((v,i)=>{if(v>hd[bi])bi=i;});
  const night=o=>{let n=0,t=0;for(let i=0;i<168;i++){const hr=i%24;t+=o.hd[i];if(hr>=22||hr<6)n+=o.hd[i];}return t?n/t*100:0;};
  setHTML('cxHdStats',ar.n<30?`<span class="loadnote">Only ${ar.n} crashes — too few for a reliable pattern.</span>`:`<div class="statline">Busiest hour: <b>${DOW[Math.floor(bi/24)]} ${hrLabel(bi%24)}</b> · overnight (10 PM–6 AM): <b>${f1(night(ar))}%</b> of crashes vs ${f1(night(j.city))}% city</div>`);
@@ -1277,72 +1406,104 @@ function renderHeat(j,a,lab){const el=document.getElementById('cxHeat');if(!el)r
 
 function renderSirta(j,g,a,lab,pop,low){
  if(!j||!j.byArea){setHTML('sirStats','<span class="loadnote">Serious-injury data loads after the scheduled refresh runs.</span>');killChart('sirChart');setHTML('sirFoot','');return;}
- const thru=String(j.data_through||''),ty=thru.slice(0,4),tm=+thru.slice(5,7),yrs=Object.keys(j.city).filter(k=>k.length===4).sort(),tp=xPopTot(),ids=xResIds(g);
- const part=y=>y===ty&&tm<12,lbl=yrs.map(y=>part(y)?y+' (Jan–'+MONTHS3[tm-1]+', annualized)':y);
- const ksi=(r,y)=>r?((r.severe||0)+(r.fatal||0))*(y&&part(y)?12/tm:1):0,ar=j.byArea[a]||{};
- const rate=(id,y)=>{const p=xPop(g,id);return p?ksi((j.byArea[id]||{})[y],y)/p*1e5:0;};
- const cityR=y=>{let c=0;for(const id in j.byArea)c+=ksi(j.byArea[id][y],y);return c/tp*1e5;};
+ const thru=String(j.data_through||''),qs=Object.keys(j.city).filter(k=>/^\d{4}-Q\d$/.test(k)).sort(),tp=xPopTot(),ids=xResIds(g),col=liveColors();
+ const ksi=r=>r?(r.severe||0)+(r.fatal||0):0,roll=(id,i)=>{let s=0;for(let k=i-3;k<=i;k++)s+=ksi(((id==null?j.city:(j.byArea[id]||{}))||{})[qs[k]]);return s;};
+ const idx=qs.map((q,i)=>i).filter(i=>i>=3),labels=idx.map(i=>{const [y,q]=qs[i].split('-Q');return MONTHS3[q*3-1]+' '+y;});
+ const rate=(id,i)=>{const p=xPop(g,id);return p?roll(id,i)/p*1e5:0;};
+ const cityR=i=>{let c=0;for(const id in j.byArea)c+=roll(id,i);return c/tp*1e5;};
  killChart('sirChart');
- const ink=css('--ink'),mute=css('--mute'),line=css('--line');
- const ds=low?[{type:'bar',label:lab+' (people)',data:yrs.map(y=>Math.round(ksi(ar[y],y))),backgroundColor:css('--focus'),borderRadius:3}]
-  :[{type:'bar',label:lab,data:yrs.map(y=>rate(a,y)),backgroundColor:css('--focus'),borderRadius:3,order:2},{type:'line',label:'Citywide',data:yrs.map(cityR),borderColor:css('--steel'),borderDash:[7,4],borderWidth:2.3,pointRadius:3,pointBackgroundColor:css('--steel'),order:1}];
- charts.sirChart=new Chart(document.getElementById('sirChart'),{data:{labels:lbl,datasets:ds},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
-  plugins:{legend:{display:ds.length>1,labels:{color:ink,font:{weight:'bold',size:11},boxWidth:14}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+(low?c.parsed.y:f1(c.parsed.y)+' per 100k')}}},
-  scales:{x:{ticks:{color:mute,font:{weight:'bold'}},grid:{display:false}},y:{beginAtZero:true,ticks:{color:mute,font:{weight:'bold'}},grid:{color:line}}}}});
- setTxt('sirCap','People seriously injured or killed in crashes'+(low?' (counts)':' per 100,000 residents')+' — '+lab+' vs citywide');
- const ly=yrs.filter(y=>y<ty).pop()||yrs[yrs.length-1],r=ar[ly]||{};
- let rank='';if(!low){let h=0;ids.forEach(id=>{if(rate(id,ly)>rate(a,ly))h++;});rank=` · <span class="pill">#${h+1} of ${ids.length}</span>`;}
- setHTML('sirStats',`<div class="statline">${ly}: <b>${(r.severe||0).toLocaleString()}</b> seriously injured · <b>${(r.fatal||0).toLocaleString()}</b> killed${low?'':` · <b>${f1(rate(a,ly))}</b> per 100k vs <b>${f1(cityR(ly))}</b> city`}${rank}</div>`);
- setHTML('sirFoot',`Source: NYC DOT Serious Injury Response, Tracking &amp; Analysis Program (SIRTA, xeqp-qz8h) — crashes DOT reviewed because someone was severely injured or killed. The latest, partial year is scaled up to a full-year pace (annualized) so it compares with complete years. Published quarterly; data through <b>${esc(fmtDate(thru))}</b> <span class="flag">▲ quarterly</span>. Not comparable one-to-one with the nightly NYPD crash counts above (different definitions and review process).${j.outside_pct?' '+f1(j.outside_pct)+'% of these crashes (mostly on highways) fall outside every area of this type and count only in the citywide line.':''}`);}
-
-async function renderCrashMap(col,g,a,seq){
+ if(low){drawLine('sirChart',[{label:lab+' (people, 12 months)',data:idx.map(i=>roll(a,i)),borderColor:col.focus,borderWidth:3.3,pointRadius:2,fill:false}],labels);}
+ else{const q1=[],md=[],q3=[];idx.forEach(i=>{const v=ids.map(id=>rate(id,i)).sort((x,z)=>x-z);q1.push(pctile(v,25));md.push(pctile(v,50));q3.push(pctile(v,75));});
+  const nm=GEO_LABEL[g].replace(/ \(.*\)/,'').toLowerCase();
+  drawLine('sirChart',[{label:'Q1',data:q1,borderColor:'rgba(0,0,0,0)',backgroundColor:col.band,pointRadius:0,fill:false,order:5},{label:'Middle 50% of '+nm+'s',data:q3,borderColor:'rgba(0,0,0,0)',backgroundColor:col.band,pointRadius:0,fill:'-1',order:5},
+   {label:'Median',data:md,borderColor:col.med,borderDash:[2,3],borderWidth:1.5,pointRadius:0,fill:false,order:4},
+   {label:'Citywide',data:idx.map(cityR),borderColor:col.city,borderDash:[7,4],borderWidth:2.3,pointRadius:0,fill:false,order:3},
+   {label:lab,data:idx.map(i=>rate(a,i)),borderColor:col.focus,borderWidth:3.3,pointRadius:0,fill:false,order:1,tension:.12}],labels);}
+ setTxt('sirCap','People seriously injured or killed in crashes over the previous 12 months'+(low?' (counts)':' per 100,000 residents')+', updated each quarter — '+lab+' vs citywide · band = middle 50% of residential areas');
+ const li=idx[idx.length-1],last=qs[li];if(li==null){setHTML('sirStats','');return;}
+ let sev=0,fat=0;for(let k=li-3;k<=li;k++){const r=(j.byArea[a]||{})[qs[k]]||{};sev+=r.severe||0;fat+=r.fatal||0;}
+ let rank='';if(!low){let h=0;ids.forEach(id=>{if(rate(id,li)>rate(a,li))h++;});rank=` · <span class="pill">#${h+1} of ${ids.length}</span>`;}
+ setHTML('sirStats',`<div class="statline">12 months to ${esc(labels[labels.length-1])}: <b>${sev.toLocaleString()}</b> seriously injured · <b>${fat.toLocaleString()}</b> killed${low?'':` · <b>${f1(rate(a,li))}</b> per 100k vs <b>${f1(cityR(li))}</b> city`}${rank}</div>`);
+ setHTML('sirFoot',`Source: NYC DOT Serious Injury Response, Tracking &amp; Analysis Program (SIRTA, xeqp-qz8h) — crashes DOT reviewed because someone was severely injured or killed. <b>The program’s public data starts in January 2022</b>, so there is no earlier history; each point adds up the 12 months ending that quarter, so the first point is Dec 2022. Published quarterly; data through <b>${esc(fmtDate(thru))}</b> <span class="flag">▲ quarterly</span>. Not comparable one-to-one with the nightly NYPD crash counts above (different definitions and review process).${j.outside_pct?' '+f1(j.outside_pct)+'% of these crashes (mostly on highways) fall outside every area of this type and count only in the citywide line.':''}`);}
+async function renderCrashMap(col,g,a,seq,pj){
  if(!col||!col.byArea){setHTML('cxMapCap','<span class="loadnote">Map loads after the scheduled data refresh runs.</span>');return;}
  const [gj,pts]=await Promise.all([fetchJSON('boundaries/web/'+GEO_FILE[g]+'.geojson'),fetchJSON('feeds/crash_points.json')]);
  const m=await prepMap('cxMap','cxMapCap');if(!m||seq!==XSEQ||!gj)return;
- const k=document.getElementById('cxShade').value,[nm,fn]=SHADE[k],ly=lastFullYear(col),tp=xPopTot();
- const valOf=id=>{const p=xPop(g,id);if(p<GEO_MINPOP)return null;return fn((col.byArea[id]||{})[ly]||{})/p*1e5;};
- const cityV=fn(Object.keys(col.byArea).reduce((o,id)=>{const r=col.byArea[id][ly]||{};for(const f in r)o[f]=(o[f]||0)+r[f];return o;},{}))/tp*1e5;
+ const k=document.getElementById('cxShade').value,[nm,fn]=SHADE[k],tp=xPopTot();
+ // periods to add up from the collisions feed: last 12 complete months, or the chosen years
+ let keys,plab,ann=1,pfrom='',pto='9999';
+ if(pj&&pj.r.kind==='years'){keys=pj.yrs.map(String).filter(y=>col.city[y]);plab=pj.plabel;pfrom=pj.from;pto=pj.to;ann=keys.length>1?1/keys.length:1;}
+ else{const cm=String(col.generated||'').slice(0,7);keys=Object.keys(col.city).filter(x=>x.length===7&&x<cm).sort().slice(-12);plab=keys.length?fmtMonth(keys[0])+' – '+fmtMonth(keys[keys.length-1]):'';
+  const ld=pts?pts.data_through:'';if(ld){const d=new Date(ld+'T12:00:00');d.setFullYear(d.getFullYear()-1);pfrom=d.toISOString().slice(0,10);}}
+ const sumR=id=>{const o={};keys.forEach(y=>{const r=(col.byArea[id]||{})[y]||{};for(const f in r)o[f]=(o[f]||0)+r[f];});return o;};
+ const valOf=id=>{const p=xPop(g,id);if(p<GEO_MINPOP)return null;return fn(sumR(id))*ann/p*1e5;};
+ const cityV=fn(Object.keys(col.byArea).reduce((o,id)=>{const r=sumR(id);for(const f in r)o[f]=(o[f]||0)+r[f];return o;},{}))*ann/tp*1e5;
  m.pts.clearLayers();const dark=isDarkUI(),ring=css('--card');
  const who=w=>[...(w||'')].map(c=>({P:'pedestrian',C:'cyclist',M:'motorist/passenger'})[c]).join(', ');
  const showF=document.getElementById('cxFatal').checked,showI=document.getElementById('cxInj').checked;let nF=0,nI=0;
  if(pts){if(showI)pts.injury.pts.forEach(p=>{nI++;L.circleMarker([p[0],p[1]],{radius:3.2,weight:1,color:ring,fillColor:dark?'#e76624':'#f47230',fillOpacity:.75}).bindPopup(`<b>${esc(fmtDate(p[2]))}</b> ${esc(fmtTime(p[3]))}<br>${p[5]} injured${p[6]?' — '+esc(who(p[6])):''}`).addTo(m.pts);});
-  if(showF)pts.fatal.pts.forEach(p=>{nF++;L.circleMarker([p[0],p[1]],{radius:6,weight:2,color:ring,fillColor:dark?'#eb6263':'#c62828',fillOpacity:.95}).bindPopup(`<b>Fatal crash</b><br>${esc(fmtDate(p[2]))} ${esc(fmtTime(p[3]))}<br>${p[4]} killed${p[5]?', '+p[5]+' injured':''}${p[6]?' — '+esc(who(p[6])):''}`).addTo(m.pts);});}
+  if(showF)pts.fatal.pts.forEach(p=>{if(p[2]<pfrom||p[2]>pto)return;nF++;L.circleMarker([p[0],p[1]],{radius:6,weight:2,color:ring,fillColor:dark?'#eb6263':'#c62828',fillOpacity:.95}).bindPopup(`<b>Fatal crash</b><br>${esc(fmtDate(p[2]))} ${esc(fmtTime(p[3]))}<br>${p[4]} killed${p[5]?', '+p[5]+' injured':''}${p[6]?' — '+esc(who(p[6])):''}`).addTo(m.pts);});}
  const r=drawAreas(m,g,gj,a,valOf,v=>f1(v)+' per 100k');
- setHTML('cxMapCap',`${esc(nm)} per 100,000 residents in ${ly}, by ${esc(GEO_LABEL[g].toLowerCase())} · citywide ${f1(cityV)} · click an area to select it`);
+ setHTML('cxMapCap',`${esc(nm)} per 100,000 residents${ann<1?' per year':''}, ${esc(plab)}, by ${esc(GEO_LABEL[g].toLowerCase())} · citywide ${f1(cityV)} · click an area to select it`);
  const ptLeg=(showF?`<span><span class="dot" style="background:${dark?'#eb6263':'#c62828'}"></span>Fatal crash (${nF})</span>`:'')+(showI?`<span><span class="dot" style="background:${dark?'#e76624':'#f47230'};width:8px;height:8px"></span>Injury crash (${nI.toLocaleString()})</span>`:'');
  setHTML('cxLegend',legendRamp(r,v=>Math.round(v).toLocaleString(),ptLeg));
- setHTML('cxMapFoot',pts?`Points: fatal crashes ${esc(fmtDate(pts.fatal.from))} – ${esc(fmtDate(pts.data_through))}; injury crashes from ${esc(fmtDate(pts.injury.from))}. Crash data usually lags a few days. Areas with fewer than ${GEO_MINPOP.toLocaleString()} residents (parks, airports) are shaded gray with no rate.`:'');}
-['cxShade','cxFatal','cxInj'].forEach(id=>document.getElementById(id).addEventListener('change',()=>{const [g,a]=curGeo();fetchJSON('feeds/collisions__'+g+'.json').then(col=>renderCrashMap(col,g,a,XSEQ));}));
+ setHTML('cxMapFoot',pts?`Points: fatal crashes in the selected period (${esc(plab)}); injury crashes are the last 30 days of data, from ${esc(fmtDate(pts.injury.from))}, whatever the period.${ann<1?' Multi-year shading is the yearly average.':''} Crash data usually lags a few days. Areas with fewer than ${GEO_MINPOP.toLocaleString()} residents (parks, airports) are shaded gray with no rate.`:'');}
+['cxShade','cxFatal','cxInj'].forEach(id=>document.getElementById(id).addEventListener('change',()=>{const [g,a]=curGeo();fetchJSON('feeds/collisions__'+g+'.json').then(col=>renderCrashMap(col,g,a,XSEQ,window.CXPJ));}));
 
 // ---- Crime: homicide feed (official NYPD data; no names are stored or shown) ----
 let HX=null;
 function hxRows(j){if(HX&&HX.src===j)return HX.rows;const c=j.columns,ix=n=>c.indexOf(n);
- const rows=j.incidents.map(r=>({d:r[ix('d')],t:r[ix('t')],lat:r[ix('lat')],lon:r[ix('lon')],pct:r[ix('pct')],boro:r[ix('boro')],place:r[ix('place')],shoot:!!r[ix('shooting')],juris:r[ix('juris')],areas:r[ix('areas')]}));
+ const rows=j.incidents.map(r=>({d:r[ix('d')],t:r[ix('t')],lat:r[ix('lat')],lon:r[ix('lon')],pct:r[ix('pct')],boro:r[ix('boro')],place:r[ix('place')],shoot:!!r[ix('shooting')]&&r[ix('d')]>='2020-01-01',juris:r[ix('juris')],areas:r[ix('areas')]}));
  HX={src:j,rows};return rows;}
-function hxPeriods(j){const thru=j.data_through,ty=+thru.slice(0,4),tm=+thru.slice(5,7),y0=+String(j.list_from).slice(0,4),out=[];
- const d=new Date(thru+'T12:00:00');d.setFullYear(d.getFullYear()-1);d.setDate(d.getDate()+1);
- out.push(['last12','Last 12 months of data',d.toISOString().slice(0,10),thru]);
- for(let y=ty;y>=y0;y--)out.push([String(y),y===ty&&tm<12?y+' (Jan–'+MONTHS3[tm-1]+')':String(y),y+'-01-01',y+'-12-31']);return out;}
+// ---- shared time-range picker: Last 12 months · recent N years · single years · custom From–To ----
+function rngBuild(id,years,opts){opts=opts||{};const sel=document.getElementById(id);if(!sel)return;
+ const key=years.join(',')+'|'+(opts.k||'');if(sel.dataset.k===key)return;const keep=sel.value,kf=(document.getElementById(id+'_f')||{}).value,kt=(document.getElementById(id+'_t')||{}).value;
+ const ys=[...years].sort((a,b)=>b-a),o=[['last12',opts.last12||'Last 12 months']];
+ (opts.presets||[3,5]).forEach(n=>{if(ys.length>=n)o.push(['p'+n,opts.presetLabel?opts.presetLabel(n,ys):'Last '+n+' years']);});
+ ys.forEach(y=>o.push(['y'+y,(opts.yearLabel||String)(y)]));o.push(['custom','Custom range…']);
+ sel.innerHTML=o.map(x=>`<option value="${x[0]}">${esc(x[1])}</option>`).join('');sel.dataset.k=key;
+ if(o.some(x=>x[0]===keep))sel.value=keep;
+ let c=document.getElementById(id+'_c');
+ if(!c){sel.insertAdjacentHTML('afterend',`<span class="rng" id="${id}_c" hidden><label class="tag" for="${id}_f">From</label><select id="${id}_f"></select><label class="tag" for="${id}_t">to</label><select id="${id}_t"></select></span>`);c=document.getElementById(id+'_c');
+  const fire=()=>{const f=document.getElementById(id+'_f'),t=document.getElementById(id+'_t');if(+f.value>+t.value){const x=f.value;f.value=t.value;t.value=x;}if(opts.onChange)opts.onChange();};
+  document.getElementById(id+'_f').addEventListener('change',fire);document.getElementById(id+'_t').addEventListener('change',fire);
+  sel.addEventListener('change',()=>{c.hidden=sel.value!=='custom';if(opts.onChange)opts.onChange();});}
+ const asc=[...ys].reverse(),f=document.getElementById(id+'_f'),t=document.getElementById(id+'_t');
+ f.innerHTML=asc.map(y=>`<option>${y}</option>`).join('');t.innerHTML=ys.map(y=>`<option>${y}</option>`).join('');
+ f.value=kf&&asc.includes(+kf)?kf:String(asc[Math.max(0,asc.length-3)]);t.value=kt&&asc.includes(+kt)?kt:String(ys[0]);c.hidden=sel.value!=='custom';}
+// -> {kind:'last12'} | {kind:'months',n} | {kind:'years',from,to}
+function rngGet(id,years,opts){const v=(document.getElementById(id)||{}).value||'last12',ys=[...years].sort((a,b)=>b-a);
+ if(v==='last12')return {kind:'last12'};
+ if(v[0]==='p'){const n=+v.slice(1);return opts&&opts.monthPresets?{kind:'months',n:n*12}:{kind:'years',from:ys[n-1],to:ys[0]};}
+ if(v[0]==='y')return {kind:'years',from:+v.slice(1),to:+v.slice(1)};
+ const f=+document.getElementById(id+'_f').value,t=+document.getElementById(id+'_t').value;return {kind:'years',from:Math.min(f,t),to:Math.max(f,t)};}
+function hxYears(j){const ty=+j.data_through.slice(0,4),y0=+String(j.list_from).slice(0,4),o=[];for(let y=ty;y>=y0;y--)o.push(y);return o;}
+// selected homicide period -> [label, fromDate, toDate]
+function hxRange(j){const thru=j.data_through,ty=+thru.slice(0,4),tm=+thru.slice(5,7),r=rngGet('hxPer',hxYears(j),{monthPresets:true});
+ const back=n=>{const d=new Date(thru+'T12:00:00');d.setMonth(d.getMonth()-n);d.setDate(d.getDate()+1);return d.toISOString().slice(0,10);};
+ const yl=y=>y===ty&&tm<12?y+' (Jan–'+MONTHS3[tm-1]+')':String(y);
+ if(r.kind==='last12')return ['Last 12 months of data',back(12),thru];
+ if(r.kind==='months'){const f=back(r.n);return ['Last '+(r.n/12)+' years ('+gxThrough(f<j.list_from?j.list_from:f)+' – '+gxThrough(thru)+')',f<j.list_from?j.list_from:f,thru];}
+ return [r.from===r.to?yl(r.from):r.from+'–'+yl(r.to),r.from+'-01-01',r.to+'-12-31'];}
 async function renderHom(seq){const [g,a]=curGeo(),lab=xLabel(g,a),pop=xPop(g,a),low=pop<GEO_MINPOP;
  const [j,agg]=await Promise.all([fetchJSON('feeds/homicides.json'),fetchJSON('feeds/homicides__'+g+'.json')]);
  if(seq!==XSEQ)return;
  if(!j||!j.incidents){setHTML('hxCap','<span class="loadnote">Homicide data loads after the scheduled data refresh runs.</span>');return;}
- const per=document.getElementById('hxPer'),P0=hxPeriods(j);
- if(!per.options.length||per.dataset.k!==j.data_through){const keep=per.value;per.innerHTML=P0.map(p=>`<option value="${p[0]}">${esc(p[1])}</option>`).join('');per.dataset.k=j.data_through;if(P0.some(p=>p[0]===keep))per.value=keep;}
- const pd=P0.find(p=>p[0]===per.value)||P0[0],gi=j.area_geos.indexOf(g),rows=hxRows(j).filter(r=>r.d>=pd[2]&&r.d<=pd[3]);
+ const ty=+j.data_through.slice(0,4),tm=+j.data_through.slice(5,7);
+ rngBuild('hxPer',hxYears(j),{k:j.data_through,yearLabel:y=>y===ty&&tm<12?y+' (Jan–'+MONTHS3[tm-1]+')':String(y),onChange:()=>renderHom(++XSEQ)});
+ const pd=hxRange(j),gi=j.area_geos.indexOf(g),rows=hxRows(j).filter(r=>r.d>=pd[1]&&r.d<=pd[2]);
  const mine=rows.filter(r=>r.areas[gi]===String(a));
  setHTML('hxCap',`Homicide victims recorded by NYPD, by date of occurrence · data through <b>${esc(fmtDate(j.data_through))}</b> — NYPD publishes this quarterly, so the latest weeks are not yet included.`);
  const share=rows.length?mine.length/rows.length*100:0,ps=pop/xPopTot()*100,ns=mine.filter(r=>r.shoot).length;
- setHTML('hxStats',`<div class="statline">${esc(pd[1])}: <b>${mine.length}</b> homicide victim${mine.length===1?'':'s'} in ${esc(lab)} · <b>${rows.length.toLocaleString()}</b> citywide${low?'':` · this area has <b>${f1(share)}%</b> of the city’s homicides and ${f1(ps)}% of its residents`}${mine.length?` · ${ns} linked to a shooting`:''}</div>`);
+ setHTML('hxStats',`<div class="statline">${esc(pd[0])}: <b>${mine.length}</b> homicide victim${mine.length===1?'':'s'} in ${esc(lab)} · <b>${rows.length.toLocaleString()}</b> citywide${low?'':` · this area has <b>${f1(share)}%</b> of the city’s homicides and ${f1(ps)}% of its residents`}${mine.length?` · ${ns} linked to a shooting`:''}</div>`);
  // list
- const N=40,li=r=>{const nb=ntaName(r.areas[j.area_geos.indexOf('nta')]);
+ const li=r=>{const nb=ntaName(r.areas[j.area_geos.indexOf('nta')]);
   return `<li><b>${esc(fmtDate(r.d))}</b>${r.t?' · '+esc(fmtTime(r.t)):''}${r.shoot?'<span class="pill sh">shooting</span>':''}<br>${esc(r.place)}<div class="m">${esc([nb,r.boro,r.pct?'Precinct '+r.pct:'',r.juris?r.juris+' police jurisdiction':''].filter(Boolean).join(' · '))}</div></li>`;};
  const box=document.getElementById('hxList');
- box.innerHTML=mine.length?'<ol>'+mine.slice(0,N).map(li).join('')+'</ol>'+(mine.length>N?`<button class="btn alt" id="hxMore" style="margin-top:8px">Show all ${mine.length}</button>`:''):'<span class="loadnote">No homicides recorded in this area for this period.</span>';
- const mb=document.getElementById('hxMore');if(mb)mb.addEventListener('click',()=>{box.querySelector('ol').innerHTML=mine.map(li).join('');mb.remove();});
- setTxt('hxListCap',`Newest first · ${pd[1]} · ${lab} · date, time and place only — no names`);
+ box.innerHTML=mine.length?'<ol>'+mine.map(li).join('')+'</ol>':'<div class="loadnote" style="padding:10px 0">No homicides recorded in this area for this period.</div>';box.scrollTop=0;
+ setTxt('hxListCap',`${mine.length.toLocaleString()} incident${mine.length===1?'':'s'}, newest first · ${pd[0]} · ${lab}${mine.length>8?' · scroll the list for more':''}`);
  renderHomTrend(agg,g,a,lab,pop,low);
- setHTML('hxFoot',`Source: NYPD Complaint Data (historic qgea-i56i + year-to-date 5uac-w243), offense “murder &amp; non-negligent manslaughter”: one record per victim, by date of occurrence. NYPD’s headline murder totals (CompStat) count by report date and are revised as cases are reclassified, so they can differ by a few percent. “Shooting” means an NYPD shooting-incident record (5ucz-vwe8) exists within 300 m and one day — a data match, not a finding, and some shootings will be missed. Locations are NYPD’s approximate (mid-block) points. <b>This dashboard does not collect or show names, ages or any other details about victims or suspects, and makes no claims about suspects or charges.</b>`);
+ setHTML('hxFoot',`<b>Homicides:</b> NYPD Complaint Data (historic qgea-i56i + year-to-date 5uac-w243), offense “murder &amp; non-negligent manslaughter”: one record per victim, by date of occurrence. NYPD’s headline murder totals (CompStat) count by report date and are revised as cases are reclassified, so they can differ by a few percent. “Shooting” means an NYPD shooting-incident record (5ucz-vwe8) exists within 300 m and one day — a data match, not a finding, and some shootings will be missed. Before 2020 the city’s shooting locations match too few homicides to be reliable, so no shooting link is shown for 2018–2019. Locations are NYPD’s approximate (mid-block) points. <b>This dashboard does not collect or show names, ages or any other details about victims or suspects, and makes no claims about suspects or charges.</b>`);
  const gj=await fetchJSON('boundaries/web/'+GEO_FILE[g]+'.geojson');const m=await prepMap('hxMap','hxCap');if(!m||seq!==XSEQ||!gj)return;
  m.pts.clearLayers();const dark=isDarkUI(),ring=css('--card'),cS=dark?'#eb6263':'#c62828',cO=dark?'#b9c3d8':'#3c4a63';
  rows.forEach(r=>{if(r.lat==null)return;const nb=ntaName(r.areas[j.area_geos.indexOf('nta')]);
@@ -1363,7 +1524,6 @@ function renderHomTrend(j,g,a,lab,pop,low){
  setTxt('hxTrendCap','Homicide victims per 100,000 residents — '+lab+' vs citywide · '+yrs[0]+'–'+yrs[yrs.length-1]+' (complete years)');
  const ly=yrs[yrs.length-1],tot5=yrs.slice(-5).reduce((s,y)=>s+cnt(a,y),0);
  setHTML('hxTrendStats',`<div class="statline">${ly}: <b>${cnt(a,ly)}</b> victims · <b>${f1(rate(a,ly))}</b> per 100k vs <b>${f1(city[city.length-1])}</b> city · ${tot5} in the last 5 years</div>${xPop(g,a)<60000?'<div class="foot">Small area: a single homicide moves the rate a lot — read the trend, not single years.</div>':''}`);}
-document.getElementById('hxPer').addEventListener('change',()=>renderHom(++XSEQ));
 
 // hooks: run after the existing renderers
 {const _ra=renderAll;renderAll=function(){_ra.apply(this,arguments);queueExtras();};
@@ -1445,6 +1605,7 @@ async function gx311Types(seq){const el=document.getElementById('gx311TypesStats
  drawBars('gx311Types',types,[{label:lab,data:types.map(t=>sh(ar[t],aAll)),backgroundColor:css('--focus'),borderRadius:3,barPercentage:.8},
   {label:'Citywide',data:types.map(t=>cityN(t)==null?null:sh(cityN(t),cAll)),backgroundColor:css('--steel')+'66',borderRadius:3,barPercentage:.8}],{horiz:true,fmt:v=>f1(v)+'% of requests'});
  setTxt('gx311TypesCap','Top request types as a share of all 311 requests — '+lab+' vs citywide · '+fmtMonth(j.window[0])+' – '+fmtMonth(j.window[1]));
+ setHTML('gx311Gloss',glossHTML(types.map(t=>[t,def311(t)]),'What these request types mean'));
  const t0=types[0];el.innerHTML=`<div class="statline"><b>${aAll.toLocaleString()}</b> requests in 12 months · top type: <b>${esc(t0)}</b> (${ar[t0].toLocaleString()}, ${f1(sh(ar[t0],aAll))}%${cityN(t0)!=null?` vs ${f1(sh(cityN(t0),cAll))}% city`:''})</div>`;}
 function gxNote(){if(GEO==='precinct')return;const n=document.getElementById('geo-note');if(!n)return;
  const L={crime:'CompStat crime history and rankings, domestic violence and CCRB complaints',t311:'311 resolution time',t911:'911 response times and the call-type breakdown'}[activeTab];

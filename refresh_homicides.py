@@ -20,7 +20,7 @@ TOKEN = os.environ.get('SOCRATA_APP_TOKEN'); HEAD = {'X-App-Token': TOKEN} if TO
 HERE = os.path.dirname(os.path.abspath(__file__))
 TODAY = datetime.date.today()
 FIRST_YEAR = 2006
-LIST_YEARS = 4
+LIST_YEARS = 8    # incident list + map: this many full years before the latest year (adjustable range on the page)
 MATCH_M = 300
 
 # Fields requested. Deliberately excludes vic_* / susp_* and anything else describing a person.

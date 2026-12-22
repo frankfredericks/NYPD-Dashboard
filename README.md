@@ -14,12 +14,14 @@ index.html loads core_data.json (crime + DV, 2000-present) and the live feeds, a
 
 | Script | Source | Output | Updates |
 |---|---|---|---|
-| `refresh_crashx.py` | NYPD collisions `h9gi-nx95` (month cache in `.cache/crashx.json`) | `feeds/crashx__<geo>.json` (vehicle types, hour × weekday, month of year), `feeds/crash_points.json` | nightly |
+| `refresh_crashx.py` | NYPD collisions `h9gi-nx95`, 2016–present (month cache in `.cache/crashx.json`) | `feeds/crashx__<geo>.json` (last 12 months + month-of-year), `feeds/crashx__<geo>__<YYYY>.json` (one per year, for the adjustable period), `feeds/crash_points.json` (all fatal crashes since 2016, injury crashes last 30 days) | nightly |
 | `refresh_sirta.py` | NYC DOT SIRTA `xeqp-qz8h` | `feeds/sirta__<geo>.json` | ▲ quarterly source |
 | `refresh_homicides.py` | NYPD complaint data `qgea-i56i` + `5uac-w243` (ky_cd 101); shooting match `5ucz-vwe8` | `feeds/homicides.json`, `feeds/homicides__<geo>.json` | ▲ quarterly source |
 
 Homicide feed rule: **no names, ages or other personal attributes** are requested or stored — date, time, location and place type only.
-Maps use Leaflet (cdnjs) with CARTO/OpenStreetMap basemap tiles; areas and points still draw offline, the street basemap does not.
+Maps use Leaflet (cdnjs) with OpenStreetMap's standard tiles (no API key; CARTO basemaps began requiring one in late 2026). Night mode inverts the tiles with a CSS filter. Areas and points still draw offline; the street basemap does not.
+
+Crash types ("who crashed into whom") classify each crash by its first two vehicles, or vehicle + pedestrian, and count whether the officer recorded a contributing factor for each vehicle. That is not a legal finding of fault, and before ~2020 the second vehicle was rarely coded.
 
 ## Every dataset by any geography
 
